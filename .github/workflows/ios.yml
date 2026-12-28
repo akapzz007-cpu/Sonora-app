@@ -1,0 +1,49 @@
+# Fabrique l'app iPhone de Sonora sur un Mac de GitHub (aucun Mac nécessaire chez toi).
+# Lancement : onglet « Actions » du dépôt → « App iPhone » → « Run workflow ».
+# Résultat : un fichier Sonora.ipa (non signé) à installer avec Sideloadly, qui le signe avec ton identifiant Apple.
+name: App iPhone
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Préparer l'appli (interface + projet iOS)
+        working-directory: mobile
+        run: |
+          npm install
+          node build-www.js
+          [ -d ios ] || npx cap add ios
+          npx cap sync ios
+          # musique qui continue quand l'appli est en arrière-plan (fichiers audio du téléphone)
+          PL=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" "$PL" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string audio" "$PL" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Sonora" "$PL" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Sonora" "$PL"
+
+      - name: Fabriquer l'app (sans signature)
+        working-directory: mobile/ios/App
+        run: |
+          if [ -d App.xcworkspace ]; then TARGET="-workspace App.xcworkspace"; else TARGET="-project App.xcodeproj"; fi
+          xcodebuild $TARGET -scheme App -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          rm -rf Payload && mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry Sonora.ipa Payload
+          ls -lh Sonora.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sonora-iPhone
+          path: mobile/ios/App/Sonora.ipa
+          retention-days: 14

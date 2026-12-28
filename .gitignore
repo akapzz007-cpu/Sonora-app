@@ -5,3 +5,24 @@ __pycache__/
 node_modules/
 release/
 dist/
+# ne jamais envoyer sur GitHub : clés, réglages perso, dossiers de skills
+sonora.config.json
+.claude/
+.agents/
+.impeccable/
+anthropic-skills/
+bencium-claude-code-design-skill/
+designer-skills/
+taste-skill/
+transitions-skill/
+uiux-skill/
+skills-lock.json
+relay/.wrangler/
+# fichiers générés
+mobile/node_modules/
+mobile/www/
+mobile/android/
+mobile/ios/
+docs/
+tools/
+renderer/playlist-download.js

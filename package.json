@@ -1,0 +1,64 @@
+{
+  "name": "sonora",
+  "version": "1.1.7",
+  "description": "Sonora, lecteur de musique",
+  "author": "akapzz007-cpu",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "nettoyer": "node -e \"const fs=require('fs');try{fs.rmSync('release',{recursive:true,force:true,maxRetries:5,retryDelay:400})}catch(e){console.error('\\n  Le dossier release est bloqué par un programme encore ouvert (Sonora, explorateur, antivirus).\\n  Ferme Sonora complètement, ou redémarre le PC, puis relance.\\n');process.exit(1)}\"",
+    "dist": "npm run nettoyer && electron-builder",
+    "publier": "npm run nettoyer && electron-builder --publish always"
+  },
+  "build": {
+    "appId": "com.perso.sonora",
+    "files": [
+      "**/*",
+      "!transitions-skill/**",
+      "!uiux-skill/**",
+      "!taste-skill/**",
+      "!designer-skills/**",
+      "!.claude/**",
+      "!.impeccable/**",
+      "!assets/fonts/**",
+      "!rapport-impeccable.txt",
+      "!anthropic-skills/**",
+      "!bencium-claude-code-design-skill/**",
+      "!.agents/**",
+      "!skills-lock.json",
+      "!directions/**",
+      "!mobile/**",
+      "!relay/**",
+      "!docs/**",
+      "!*.ts",
+      "!worker.js",
+      "!release.yml",
+      "!renderer/looks.js",
+      "!dist/**",
+      "!release/**"
+    ],
+    "directories": { "output": "release" },
+    "productName": "Sonora",
+    "win": {
+      "target": "nsis",
+      "icon": "icon.ico"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "akapzz007-cpu",
+        "repo": "sonora"
+      }
+    ],
+    "nsis": {
+      "artifactName": "Sonora-Setup-${version}.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
+}

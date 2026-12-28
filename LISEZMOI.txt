@@ -1,0 +1,10 @@
+SONORA - lecteur de musique gratuit et personnalisable (Windows 10/11)
+
+1. Installe Node.js LTS : https://nodejs.org
+2. Dans ce dossier, ouvre un terminal (PowerShell) et lance :
+     npm install
+     npm start            -> lance l'appli
+     npm run dist         -> crée l'installateur .exe dans le dossier "dist"
+3. Musique : ajoute tes dossiers (Ma musique), ou utilise Jamendo
+   (clé API gratuite sur https://devportal.jamendo.com, à coller dans Apparence)
+   et l'Internet Archive (sans clé).

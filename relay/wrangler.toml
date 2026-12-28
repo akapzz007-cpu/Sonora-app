@@ -1,0 +1,16 @@
+name = "sonora"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+account_id = "8d7d02ec7f05b3d8b7498538e893630b"
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "fe2967d9af2d450bbe9d75ddd23da1a2"
+
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub"]

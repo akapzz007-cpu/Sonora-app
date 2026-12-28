@@ -1,0 +1,86 @@
+/* ---------- téléchargement playlist (style Spotify) ---------- */
+.dl-btn {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--hover);
+  color: var(--text);
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  transition: background .25s ease, color .25s ease, transform .15s ease;
+}
+.dl-btn:hover { background: color-mix(in srgb, var(--text) 16%, transparent); transform: scale(1.04); }
+.dl-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+.dl-ring circle { fill: none; stroke-width: 2.5; }
+.dl-ring-bg { stroke: transparent; }
+.dl-ring-fill {
+  stroke: #1db954;
+  stroke-dasharray: 100.53; /* 2 * PI * 16 */
+  stroke-dashoffset: 100.53;
+  transition: stroke-dashoffset .25s linear;
+}
+.dl-btn.done { background: #1db954; color: #000; }
+.dl-btn.done .dl-ring-fill { stroke-dashoffset: 0; }
+
+/* pastille sur chaque ligne de titre */
+.track-dl-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  font-size: 9px;
+  font-weight: 800;
+  margin-left: 6px;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity .2s ease, transform .2s ease;
+}
+.track-dl-badge.downloading {
+  opacity: 1;
+  transform: scale(1);
+  border: 1.5px solid #1db954;
+  color: #1db954;
+}
+.track-dl-badge.done {
+  opacity: 1;
+  transform: scale(1);
+  background: #1db954;
+  color: #000;
+}
+.track-dl-badge.error {
+  opacity: 1;
+  transform: scale(1);
+  background: #e05252;
+  color: #fff;
+}
+@keyframes dl-spin {
+  to { transform: rotate(360deg) scale(1); }
+}
+
+.track-dl-badge.downloading {
+  opacity: 1;
+  transform: scale(1);
+  border: 2px solid color-mix(in srgb, #1db954 25%, transparent);
+  border-top-color: #1db954;
+  color: transparent;
+  animation: dl-spin 0.75s linear infinite;
+}
+
+.track-dl-badge.done {
+  animation: none;
+  background: #1db954;
+  color: #000;
+}
+
+.dl-btn.done .dl-icon { display: none; }
+.dl-btn.done::after { content: "✓"; font-weight: 800; }

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src * data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+html, body { height: 100%; background: transparent !important; overflow: hidden; font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; color: #fff; }
+/* carte + bande de paroles en dessous (la bande disparaît quand il n'y a pas de paroles) */
+.card { position: absolute; left: 8px; right: 8px; top: 8px; will-change: transform, opacity; border-radius: 16px; background: transparent; -webkit-app-region: drag; overflow: hidden; }
+.card.ly-on { background: #000; }
+.top { position: relative; height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 8px; border-radius: 16px; overflow: hidden;
+  background: #26262a; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), inset 0 1px 0 rgba(255,255,255,.08); }
+.top .bg { position: absolute; inset: -40% -10%; background: var(--cv) center/cover; pointer-events: none; z-index: 0; will-change: transform; }
+.top .bg1 { filter: blur(20px) saturate(1.7) brightness(.85); opacity: .62; }
+.top .bg2 { filter: blur(24px) saturate(1.7); opacity: .3; mix-blend-mode: screen; }
+.top > *:not(.bg):not(.veil) { position: relative; z-index: 1; }
+.top .veil { position: absolute; inset: 0; z-index: 0; background: linear-gradient(100deg, rgba(20,20,22,.35), rgba(20,20,22,.5)); pointer-events: none; }
+.art { width: 40px; height: 40px; border-radius: 9px; background: #2a2a2d center/cover; flex-shrink: 0; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+.tx { flex: 1; min-width: 0; }
+.t { font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.a { color: rgba(255,255,255,.55); font-size: 11px; letter-spacing: .02em; text-transform: uppercase; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ct { display: flex; align-items: center; gap: 0; -webkit-app-region: no-drag; }
+button { background: none; border: 0; color: #e8e8ec; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background .12s, color .12s; padding: 0; line-height: 0; }
+button:hover { background: rgba(255,255,255,.12); color: #fff; }
+button svg { width: 17px; height: 17px; display: block; fill: currentColor; flex: none; }
+.pp svg { width: 21px; height: 21px; }
+.hb svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; } .hb.on { color: #fff; } .hb.on svg { fill: currentColor; }
+.ly { position: relative; height: 0; overflow: hidden; font-weight: 700; font-size: 13.5px; white-space: nowrap; transition: height .2s;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 22px), transparent); }
+.card.ly-on .ly { height: 32px; }
+.lyl { filter: url(#mb); position: absolute; left: 0; top: 0; height: 32px; display: flex; align-items: center; gap: .3em; padding: 0 14px; will-change: transform; }
+.lyl.in { animation: lyin .3s ease both; }
+.lyl i { font-style: normal; color: rgba(255,255,255,.38); transition: color .18s; }
+.lyl i.on { color: #fff; }
+@keyframes lyin { from { opacity: 0; } to { opacity: 1; } }
+.card.pre { opacity: 0; transform: translateY(260px) scale(.96); }
+.card.in { animation: fly .62s cubic-bezier(.2,.9,.25,1.12) both; }
+.card.out { animation: bye .26s cubic-bezier(.5,0,.9,.5) both; }
+@keyframes fly { from { opacity: 0; transform: translateY(260px) scale(.96); } 35% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes bye { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-26px) scale(.97); } }
+.empty .t { color: #8e8e95; font-weight: 500; }
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><filter id="mb" x="-10%" y="0" width="120%" height="100%"><feGaussianBlur id="mbb" stdDeviation="0 0"/></filter></svg>
+<div class="card pre" id="c"><div class="top" id="top"><i class="bg bg1" id="bg1"></i><i class="bg bg2" id="bg2"></i><div class="veil"></div><div class="art" id="art"></div>
+  <div class="tx"><div class="t" id="t">Rien en lecture</div><div class="a" id="a"></div></div>
+  <div class="ct"><button class="hb" data-c="like" id="hb" title="Aimer"><svg viewBox="0 0 24 24"><path d="M12 20.500s-7.500-4.600-9.200-9.200C1.800 8.200 3.600 5 6.800 5c2 0 3.500 1.200 5.200 3 1.700-1.800 3.200-3 5.200-3 3.200 0 5 3.200 4 6.300-1.700 4.600-9.200 9.200-9.200 9.200z"/></svg></button>
+    <button data-c="prev"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+    <button class="pp" data-c="play" id="pp"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+    <button data-c="next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button></div></div>
+  <div class="ly" id="ly"></div></div>
+<script>
+const $ = (i) => document.getElementById(i);
+const LY = { id: '', words: [], els: [], now: 0, at: 0, rate: 1, playing: false, x: 0, w: 0, raf: 0 };
+const BGM = { t: 0, last: 0 };
+function bgTick(now) {
+  requestAnimationFrame(bgTick);
+  if (now - BGM.last < 33) return; const dt = BGM.last ? Math.min(100, now - BGM.last) : 0; BGM.last = now;
+  if (LY.playing) BGM.t += dt / 1000 * 1.7;
+  const t = BGM.t, a = $('bg1'), b = $('bg2'); if (!a) return;
+  a.style.transform = `translate(${(Math.sin(t * .55) * 15).toFixed(2)}%, ${(Math.cos(t * .43) * 12).toFixed(2)}%) scale(${(1.35 + Math.sin(t * .31) * .12).toFixed(3)}) rotate(${(Math.sin(t * .27) * 9).toFixed(2)}deg)`;
+  b.style.transform = `translate(${(Math.cos(t * .38) * 16).toFixed(2)}%, ${(Math.sin(t * .5) * 13).toFixed(2)}%) scale(${(1.5 + Math.cos(t * .23) * .14).toFixed(3)}) rotate(${(180 + Math.cos(t * .21) * 14).toFixed(2)}deg)`;
+}
+requestAnimationFrame(bgTick);
+function setLy(s) {
+  const o = s.title ? s.ly : null, box = $('ly');
+  $('c').classList.toggle('ly-on', !!o); $('c').classList.toggle('paused', !s.playing);
+  LY.playing = !!s.playing;
+  if (!o) { LY.id = ''; box.replaceChildren(); return; }
+  LY.now = o.now; LY.at = performance.now(); LY.rate = o.rate || 1;
+  if (o.id !== LY.id) {
+    LY.id = o.id; LY.words = o.words || [];
+    const row = document.createElement('div'); row.className = 'lyl in';
+    LY.els = LY.words.map((w) => { const e = document.createElement('i'); e.textContent = w.w; row.appendChild(e); return e; });
+    box.replaceChildren(row); LY.x = 0; LY.w = 0;
+  }
+  if (!LY.raf) LY.raf = requestAnimationFrame(lyTick);
+}
+// la ligne avance pour garder le mot en cours vers la gauche du cadre ; les mots chantés passent en blanc
+function lyTick() {
+  LY.raf = 0; const row = $('ly').firstChild; if (!row || !LY.id) return;
+  const t = LY.now + (LY.playing ? (performance.now() - LY.at) / 1000 * LY.rate : 0);
+  let k = -1; LY.words.forEach((w, n) => { const on = t >= w.s; if (on) k = n; if (LY.els[n].classList.contains('on') !== on) LY.els[n].classList.toggle('on', on); });
+  const bw = $('ly').clientWidth, rw = row.scrollWidth;
+  let target = rw <= bw ? (bw - rw) / 2 : 0;                       // ligne courte : centrée, sans défiler
+  if (rw > bw) {
+    const e = LY.els[Math.max(0, k)], nx = LY.els[Math.min(LY.els.length - 1, k + 1)];
+    const w0 = LY.words[Math.max(0, k)], w1 = LY.words[Math.min(LY.words.length - 1, k + 1)];
+    const f = w1 && w0 && w1.s > w0.s ? Math.min(1, Math.max(0, (t - w0.s) / (w1.s - w0.s))) : 0;
+    const cx = e.offsetLeft + (nx.offsetLeft - e.offsetLeft) * f;      // glisse en continu d'un mot au suivant
+    target = -Math.min(Math.max(0, cx - bw * 0.3), rw - bw);
+  }
+  const px = LY.x; LY.x += (target - LY.x) * (LY.w ? 0.14 : 1); LY.w = 1;
+  { const v = LY.w ? Math.min(1.4, Math.abs(LY.x - px) * 0.35) : 0; LY.mb = (LY.mb || 0) * 0.6 + v * 0.4;   // léger flou de mouvement, seulement pendant le glissement
+    const sd = LY.mb < 0.08 ? '0 0' : LY.mb.toFixed(2) + ' 0'; if (sd !== LY.sd) { LY.sd = sd; $('mbb').setAttribute('stdDeviation', sd); } }
+  row.style.transform = `translateX(${LY.x.toFixed(1)}px)`;
+  LY.raf = requestAnimationFrame(lyTick);
+}
+const PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>', PAUSE = '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+document.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => window.ovl.cmd(b.dataset.c));
+window.ovl.onAnim((a) => { const c = $('c'); c.classList.remove('in', 'out', 'pre'); if (a === 'prep') c.classList.add('pre'); else { void c.offsetWidth; c.classList.add(a); } });
+window.ovl.onState((s) => {
+  document.body.style.opacity = s.opacity || 1; $('c').classList.toggle('empty', !s.title);
+  $('t').textContent = s.title || 'Rien en lecture'; $('a').textContent = s.artist || '';
+  $('art').style.backgroundImage = s.image ? "url('" + s.image.replace(/'/g, '%27') + "')" : '';
+  $('top').style.setProperty('--cv', s.image ? "url('" + s.image.replace(/'/g, '%27') + "')" : 'none');
+  setLy(s);
+  $('hb').classList.toggle('on', !!s.liked);
+  const pp = $('pp'), h = s.playing ? PAUSE : PLAY; if (pp.dataset.h !== (s.playing ? '1' : '0')) { pp.dataset.h = s.playing ? '1' : '0'; pp.innerHTML = h; }
+});
+</script></body></html>
