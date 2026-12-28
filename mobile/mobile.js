@@ -845,5 +845,5 @@ try { if (window.Capacitor && typeof window.Capacitor.getPlatform === 'function'
     d.innerHTML = '<b style="position:absolute;right:10px;top:6px;font-size:16px" data-x>✕</b>' + L.map((t) => t.replace(/</g, '&lt;')).join('\n');
     d.onclick = (e) => { if (e.target.closest('[data-x]')) d.remove(); else run(); };
   };
-  setTimeout(run, 5000);
+  setTimeout(() => { const m = document.getElementById('main'); if (m && m.clientHeight < innerHeight * 0.5) run(); }, 5000);   // n'apparaît plus que si la zone de contenu est encore trop petite
 })();

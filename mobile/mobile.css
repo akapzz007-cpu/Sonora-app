@@ -987,3 +987,6 @@ html.ios #sidebar { background: rgba(12, 12, 16, .97) !important; }
 html.ios #player { background: rgba(34, 34, 44, .97) !important; }
 /* recherche : la liste s'arrête au-dessus du mini-lecteur et des onglets au lieu de passer dessous */
 html.ios #search-pop { height: auto !important; bottom: calc(var(--tab-h) + var(--sab) + 76px) !important; }
+/* iPhone : la grille de l'appli gardait une 2e rangée vide (zone noire, #main réduit à ~270 px) -> une seule rangée, comme sur Android */
+html.ios:not(.srch):not([data-v=playlist]):not([data-v=collection]) #app { grid-template-areas: "top" !important; grid-template-rows: minmax(0, 1fr) !important; }
+html.ios:not(.srch):not([data-v=playlist]):not([data-v=collection]) #topbar { grid-area: 1 / 1 !important; }
