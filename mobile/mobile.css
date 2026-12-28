@@ -999,3 +999,52 @@ html.ios:not(.srch):not([data-v=playlist]):not([data-v=collection]) #topbar { po
 /* iPhone : les listes s'arrêtent au-dessus du mini-lecteur et des onglets (paramètres, playlists) */
 html.ios .set-navlist, html.ios .set-body, html.ios .set-content { padding-bottom: calc(var(--tab-h) + var(--sab) + 110px) !important; }
 html.ios[data-v=playlist] #main, html.ios[data-v=collection] #main, html.ios[data-v=liked] #main { padding-bottom: calc(var(--tab-h) + var(--sab) + 110px) !important; }
+
+/* ===== lecteur plein écran : nouveau design (pochette carrée / plein écran, barre en onde) ===== */
+html.mobile #fs .fs-frame { display: none !important; }
+html.mobile #fs .fs-shade { background: linear-gradient(180deg, rgba(0,0,0,.18) 0%, rgba(0,0,0,.42) 55%, rgba(0,0,0,.78) 100%) !important; }
+html.mobile #fs .fs-close, html.mobile #fs .m-fs-more { position: absolute !important; top: calc(var(--sat) + 10px) !important; width: 44px !important; height: 44px !important; border-radius: 50% !important; display: grid !important; place-items: center; z-index: 12;
+  background: rgba(255,255,255,.08) !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: blur(12px) !important; backdrop-filter: blur(12px) !important; }
+html.mobile #fs .fs-close { left: 16px !important; right: auto !important; }
+html.mobile #fs .fs-close svg { width: 22px !important; height: 22px !important; }
+html.mobile #fs .m-fs-more { right: 16px !important; }
+html.mobile #fs .m-fs-hd { position: absolute; top: calc(var(--sat) + 12px); left: 72px; right: 72px; z-index: 11; text-align: center; pointer-events: none; color: #fff; }
+html.mobile #fs .m-fs-hd small { display: block; font-size: 11.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
+html.mobile #fs .m-fs-hd b { display: block; font-size: 15.5px; font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.mobile #fs .m-fs-hd b:empty { display: none; }
+html.mobile #fs .fs-main { padding: calc(var(--sat) + 78px) 0 calc(var(--sab) + 16px) !important; height: auto !important; min-height: 100dvh; box-sizing: border-box; }
+html.mobile #fs .fs-left { width: auto !important; margin: 0 24px !important; display: flex !important; flex-direction: column; position: static !important; }
+html.mobile #fs .fs-cover { width: 100% !important; height: auto !important; aspect-ratio: 1; border-radius: 18px !important; box-shadow: 0 24px 60px -18px rgba(0,0,0,.8) !important; background-size: cover !important; background-position: center !important; margin: 0 0 30px !important; transform: none !important; }
+html.mobile #fs .fs-meta { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 0 0 18px !important; height: auto !important; }
+html.mobile #fs .fs-meta .sx-ma { display: none !important; }
+html.mobile #fs .fs-title { font-size: 30px !important; line-height: 1.12 !important; font-weight: 800 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.mobile #fs .fs-artist { font-size: 17px !important; opacity: .72; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.mobile #fs .m-fs-like { width: 54px !important; height: 54px !important; border-radius: 16px !important; background: rgba(255,255,255,.1) !important; border: 1px solid rgba(255,255,255,.12) !important; display: grid !important; place-items: center; position: static !important; }
+html.mobile #fs .m-fs-like svg { width: 26px !important; height: 26px !important; }
+html.mobile #fs .fs-seek { display: grid !important; grid-template-columns: 1fr 1fr; grid-template-rows: 56px auto; row-gap: 6px; position: relative; margin: 0 0 14px !important; height: auto !important; }
+html.mobile #fs .fs-seek .m-wave { grid-column: 1 / -1; grid-row: 1; width: 100%; height: 56px; touch-action: none; cursor: pointer; }
+html.mobile #fs .fs-seek .fs-range { position: absolute !important; opacity: 0 !important; pointer-events: none !important; width: 1px !important; height: 1px !important; }
+html.mobile #fs .fs-seek .fs-cur { grid-column: 1; grid-row: 2; justify-self: start; font-size: 13px; font-weight: 600; opacity: .7; width: auto !important; }
+html.mobile #fs .fs-seek .fs-dur { grid-column: 2; grid-row: 2; justify-self: end; font-size: 13px; font-weight: 600; opacity: .7; width: auto !important; }
+html.mobile #fs .fs-ctrl { display: flex !important; justify-content: space-between; align-items: center; margin: 0 0 22px !important; height: auto !important; }
+html.mobile #fs .fs-ctrl button:not(.fs-play) { width: 48px !important; height: 48px !important; background: none !important; }
+html.mobile #fs .fs-ctrl .fs-play { width: 78px !important; height: 78px !important; border-radius: 50% !important; background: #fff !important; color: #111 !important; }
+html.mobile #fs .m-fs-row { display: flex; justify-content: space-around; align-items: center; margin: 0 0 18px; }
+html.mobile #fs .m-fs-row button { width: 48px; height: 44px; display: grid; place-items: center; background: none; border: 0; color: rgba(255,255,255,.82); }
+html.mobile #fs .m-fs-row svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* pochette plein écran : agrandie en haut et fondue dans ses couleurs */
+html.mobile[data-mcover=full] #fs .fs-cover { position: absolute !important; left: 0; right: 0; top: 0; width: 100% !important; height: 68dvh !important; aspect-ratio: auto; border-radius: 0 !important; box-shadow: none !important; margin: 0 !important; z-index: 0;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 52%, rgba(0,0,0,.6) 72%, transparent 100%); mask-image: linear-gradient(180deg, #000 0%, #000 52%, rgba(0,0,0,.6) 72%, transparent 100%); }
+html.mobile[data-mcover=full] #fs .fs-main { position: relative; }
+html.mobile[data-mcover=full] #fs .fs-left { padding-top: calc(62dvh - var(--sat) - 78px); }
+html.mobile[data-mcover=full] #fs .fs-left > *:not(.fs-cover) { position: relative; z-index: 2; }
+html.mobile[data-mcover=full] #fs .m-fs-hd { display: none; }
+html.mobile[data-mcover=full] #fs .m-fs-like { background: rgba(255,255,255,.16) !important; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+html.mobile #fs .fs-meta { width: 100% !important; }
+html.mobile #fs .fs-meta .sx-mt { min-width: 0; width: auto !important; }
+html.mobile #fs .m-fs-like { justify-self: end; }
+html.mobile[data-mcover=full] #fs .fs-left { padding-top: calc(54dvh - var(--sat) - 78px); }
+html.mobile #fs .fs-meta { display: flex !important; align-items: center; }
+html.mobile #fs .fs-meta .sx-mt { flex: 1 1 auto !important; }
+html.mobile #fs .fs-meta .m-fs-like { flex: 0 0 auto; margin-left: auto !important; }
+html.mobile #fs .fs-meta { padding-right: 0 !important; }

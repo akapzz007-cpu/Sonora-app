@@ -828,3 +828,103 @@ setTimeout(() => { try { const c = S.settings && S.settings.eqm; if (c && c.on &
 /* iPhone : repère la plateforme pour les corrections d'affichage propres à WebKit */
 try { if (window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() === 'ios') document.documentElement.classList.add('ios'); } catch (e) { /* ignoré */ }
 
+
+/* ---- lecteur plein écran (nouveau design) : en-tête « En lecture », barre en onde, rangée du bas,
+        pochette carrée ou plein écran, réglages dans Paramètres › Apparence ---- */
+(function () {
+  const R = document.documentElement;
+  const get = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+  const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* ignoré */ } };
+  const apply = () => { R.dataset.mcover = get('m.cover', 'square'); R.dataset.mbar = get('m.bar', 'wave'); };
+  apply();
+  const ICO = {
+    queue: '<svg viewBox="0 0 24 24"><path d="M4 6h11M4 12h11M4 18h7"/><path d="M19 5v14"/></svg>',
+    add: '<svg viewBox="0 0 24 24"><path d="M4 6h12M4 12h12M4 18h7"/><path d="M18 15v6M15 18h6"/></svg>',
+    dev: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>'
+  };
+  const tr = () => (typeof S !== 'undefined' && S.queue) ? S.queue[S.qi] : null;
+  // hauteurs des barres : toujours les mêmes pour un même titre
+  let barsFor = '', bars = [];
+  const mkBars = (key) => { let h = 2166136261; for (const c of String(key)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); const out = []; for (let i = 0; i < 64; i++) { h = Math.imul(h ^ (h >>> 13), 1274126177); const r = ((h >>> 0) % 1000) / 1000; out.push(.28 + .72 * Math.pow(r, .8)); } return out; };
+  function draw(c) {
+    const t = tr(); const key = t ? (t.id || t.title) : ''; if (key !== barsFor) { barsFor = key; bars = mkBars(key); }
+    const w = c.clientWidth, h = c.clientHeight; if (!w || !h) return;
+    const dpr = window.devicePixelRatio || 1; if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    let d = 0, p = 0; try { d = curDur() || 0; p = d ? Math.min(1, (curTime() || 0) / d) : 0; } catch (e) { /* ignoré */ }
+    if (c.dataset.drag) p = +c.dataset.drag;
+    const on = '#fff', off = 'rgba(255,255,255,.32)', mode = R.dataset.mbar || 'wave', mid = h / 2;
+    if (mode === 'line' || mode === 'thick') {
+      const lw = mode === 'thick' ? 8 : 4; g.lineCap = 'round'; g.lineWidth = lw;
+      g.strokeStyle = off; g.beginPath(); g.moveTo(lw / 2, mid); g.lineTo(w - lw / 2, mid); g.stroke();
+      g.strokeStyle = on; g.beginPath(); g.moveTo(lw / 2, mid); g.lineTo(Math.max(lw / 2, p * w), mid); g.stroke();
+      if (mode === 'line') { g.fillStyle = on; g.beginPath(); g.arc(Math.max(7, Math.min(w - 7, p * w)), mid, 7, 0, 7); g.fill(); }
+      return;
+    }
+    const n = bars.length, step = w / n;
+    for (let i = 0; i < n; i++) {
+      const x = i * step + step / 2; g.fillStyle = (i + .5) / n <= p ? on : off;
+      if (mode === 'dots') { const r = Math.max(1.6, Math.min(step * .32, 3)); const k = Math.round(bars[i] * 4); for (let j = -k; j <= k; j++) { g.beginPath(); g.arc(x, mid + j * r * 2.6, r, 0, 7); g.fill(); } }
+      else { const bh = Math.max(4, bars[i] * h), bw = Math.max(2, step * .5); g.beginPath(); if (g.roundRect) g.roundRect(x - bw / 2, mid - bh / 2, bw, bh, bw / 2); else g.rect(x - bw / 2, mid - bh / 2, bw, bh); g.fill(); }
+    }
+  }
+  function bindWave(c, fs) {
+    const rg = fs.querySelector('.fs-range'); if (!rg) return;
+    const frac = (e) => { const r = c.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+    let down = false;
+    c.addEventListener('pointerdown', (e) => { down = true; try { c.setPointerCapture(e.pointerId); } catch (x) { /* ignoré */ } const f = frac(e); c.dataset.drag = f; rg.value = Math.round(f * 1000); rg.dispatchEvent(new Event('input')); });
+    c.addEventListener('pointermove', (e) => { if (!down) return; const f = frac(e); c.dataset.drag = f; rg.value = Math.round(f * 1000); rg.dispatchEvent(new Event('input')); });
+    const up = () => { if (!down) return; down = false; rg.dispatchEvent(new Event('change')); setTimeout(() => { delete c.dataset.drag; }, 250); };
+    c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  }
+  function ensure() {
+    const fs = document.getElementById('fs'); if (!fs) return null;
+    let hd = fs.querySelector('.m-fs-hd');
+    if (!hd) { hd = document.createElement('div'); hd.className = 'm-fs-hd'; hd.innerHTML = '<small>En lecture</small><b></b>'; fs.appendChild(hd); }
+    const name = (typeof S !== 'undefined' && S.ctxName) || ''; const b = hd.querySelector('b'); if (b.textContent !== name) b.textContent = name;
+    const seek = fs.querySelector('.fs-seek');
+    if (seek && !seek.querySelector('.m-wave')) { const c = document.createElement('canvas'); c.className = 'm-wave'; seek.insertBefore(c, seek.firstChild); bindWave(c, fs); }
+    const left = fs.querySelector('.fs-left');
+    if (left && !left.querySelector('.m-fs-row')) {
+      const row = document.createElement('div'); row.className = 'm-fs-row';
+      row.innerHTML = `<button type="button" data-mr="queue" aria-label="File d'attente">${ICO.queue}</button><button type="button" data-mr="add" aria-label="Ajouter à une playlist">${ICO.add}</button><button type="button" data-mr="dev" aria-label="Appareil de sortie">${ICO.dev}</button>`;
+      left.appendChild(row);
+      row.addEventListener('click', (e) => {
+        const k = e.target.closest('[data-mr]'); if (!k) return; const a = k.dataset.mr;
+        if (a === 'queue') { const q = document.getElementById('btn-queue'); if (q) q.click(); }
+        else if (a === 'add') { const x = fs.querySelector('.sx-add'); if (x) x.click(); }
+        else { const d = document.querySelector('#fs .m-fs-dev, #m-mini-dev'); if (d) d.click(); else toast('Sortie audio : réglée par ton téléphone (Centre de contrôle)'); }
+      });
+    }
+    return fs;
+  }
+  const loop = () => {
+    const fs = document.getElementById('fs');
+    const open = fs && fs.getBoundingClientRect().height > 0 && getComputedStyle(fs).display !== 'none' && !fs.classList.contains('hidden');
+    if (open) { ensure(); const c = fs.querySelector('.m-wave'); if (c) draw(c); }
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+
+  // Paramètres › Apparence : « Lecteur plein écran »
+  const sm = document.getElementById('settings-modal'); if (!sm) return;
+  const seg = (id, label, desc, key, def, opts) => `<div class="srow" id="${id}"><div class="sr-tx"><div class="sr-t">${label}</div><div class="sr-d">${desc}</div></div><div class="sr-c"><div class="seg">` +
+    opts.map(([v, l]) => `<button data-mk="${key}" data-mv="${v}" class="${get(key, def) === v ? 'on' : ''}">${l}</button>`).join('') + '</div></div></div>';
+  const tidy = () => {
+    const on = sm.querySelector('.sn-i.on[data-p=apparence]'), sc = document.getElementById('set-scroll');
+    if (!on || !sc || document.getElementById('m-fsp')) return;
+    const box = document.createElement('div'); box.id = 'm-fsp';
+    box.innerHTML = '<div class="stg-h">Lecteur plein écran</div>' +
+      seg('m-cov', 'Pochette', 'Carrée, ou agrandie en plein écran et fondue dans ses couleurs.', 'm.cover', 'square', [['square', 'Carrée'], ['full', 'Plein écran']]) +
+      seg('m-bar', 'Barre de lecture', 'La forme de la barre qui avance pendant la musique.', 'm.bar', 'wave', [['wave', 'Onde'], ['line', 'Ligne'], ['dots', 'Points'], ['thick', 'Épaisse']]);
+    const sec = [...sc.querySelectorAll('section.sp')].find((x) => /^\s*Apparence/.test((x.querySelector('h1,h2,h3') || {}).textContent || ''));
+    const hh = sec && sec.querySelector('h1,h2,h3'); let ref = hh; if (ref && ref.nextElementSibling && ref.nextElementSibling.tagName === 'P') ref = ref.nextElementSibling;
+    if (ref) { ref.after(box); const fx = document.getElementById('m-fx'); if (fx) box.after(fx); } else sc.insertBefore(box, sc.firstChild);
+  };
+  new MutationObserver(tidy).observe(sm, { childList: true, subtree: true }); tidy();
+  sm.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mk]'); if (!b) return;
+    set(b.dataset.mk, b.dataset.mv); apply();
+    b.parentNode.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+  });
+})();
