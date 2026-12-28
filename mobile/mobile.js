@@ -821,3 +821,29 @@ setTimeout(() => { try { const c = S.settings && S.settings.eqm; if (c && c.on &
 
 /* iPhone : repère la plateforme pour les corrections d'affichage propres à WebKit */
 try { if (window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() === 'ios') document.documentElement.classList.add('ios'); } catch (e) { /* ignoré */ }
+
+/* iPhone : panneau de diagnostic temporaire (zone noire) — touche le panneau pour le rafraîchir, ✕ pour le fermer */
+(() => {
+  const R = document.documentElement;
+  if (!R.classList.contains('ios')) return;
+  const box = (el) => { if (!el) return 'absent'; const r = el.getBoundingClientRect(), c = getComputedStyle(el); return `${Math.round(r.top)}→${Math.round(r.bottom)} h${Math.round(r.height)} sh${el.scrollHeight} st${Math.round(el.scrollTop || 0)} ov:${c.overflowY} pos:${c.position} disp:${c.display}`; };
+  const who = (el) => { if (!el) return 'rien'; let s = el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 3).join('.') : ''); const p = el.parentElement; if (p) s += ' < ' + p.tagName.toLowerCase() + (p.id ? '#' + p.id : '') + (typeof p.className === 'string' && p.className ? '.' + p.className.trim().split(/\s+/)[0] : ''); return s; };
+  const run = () => {
+    let d = document.getElementById('m-dbg');
+    if (!d) { d = document.createElement('div'); d.id = 'm-dbg'; d.style.cssText = 'position:fixed;left:8px;right:8px;top:45%;z-index:99999;background:rgba(160,20,40,.94);color:#fff;font:11px/1.35 ui-monospace,Menlo,monospace;padding:8px 30px 8px 10px;border-radius:12px;white-space:pre-wrap;word-break:break-all;user-select:text;-webkit-user-select:text'; document.body.appendChild(d); }
+    const H = innerHeight, W = innerWidth, y = Math.round(H * 0.62);
+    const at = document.elementFromPoint(W / 2, y);
+    const L = [
+      `écran ${W}x${H} vv:${window.visualViewport ? Math.round(visualViewport.height) : '-'} dpr${devicePixelRatio} v=${R.dataset.v || '-'} cls=${R.className}`,
+      `sat=${getComputedStyle(R).getPropertyValue('--sat')} sab=${getComputedStyle(R).getPropertyValue('--sab')}`,
+      `#app ${box(document.getElementById('app'))}`,
+      `#main ${box(document.getElementById('main'))}`,
+      `#home-root ${box(document.getElementById('home-root'))}`,
+      `à y=${y} : ${who(at)}`,
+      `  ${box(at)}`,
+    ];
+    d.innerHTML = '<b style="position:absolute;right:10px;top:6px;font-size:16px" data-x>✕</b>' + L.map((t) => t.replace(/</g, '&lt;')).join('\n');
+    d.onclick = (e) => { if (e.target.closest('[data-x]')) d.remove(); else run(); };
+  };
+  setTimeout(run, 5000);
+})();
