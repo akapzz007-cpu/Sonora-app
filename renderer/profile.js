@@ -458,7 +458,7 @@ html.mobile #prof .pr-artw .pr-chip b { max-width: none; flex: 1; text-align: le
   let visSig = ''; setInterval(() => { const v = JSON.stringify(VIS()); if (v !== visSig) { if (visSig) publish(); visSig = v; } }, 3000);   // réglé dans Paramètres › Mon compte
   const discordName = () => { const R = window.sonoraRpc || {}; let m = ''; try { m = localStorage.getItem('sonora.dcName') || ''; } catch (e) { /* ignoré */ } return (R.auth && (R.auth.username || R.auth.name)) || m; };
   // téléphone : connexion Discord officielle (s'ouvre dans le navigateur, puis on revient dans Sonora)
-  async function dcRefresh() { if (!token()) return; try { const r = await soc('dcget'); const n = (r && r.discord && r.discord.username) || ''; const old = localStorage.getItem('sonora.dcName') || ''; if (n !== old) { localStorage.setItem('sonora.dcName', n); if (el && mode === 'main') paint(); publish(); } } catch (e) { /* ignoré */ } }
+  async function dcRefresh() { if (!token()) return; try { const r = await soc('dcget'); const n = (r && r.discord && r.discord.username) || ''; const old = localStorage.getItem('sonora.dcName') || ''; if (n !== old) { localStorage.setItem('sonora.dcName', n); if (el && mode === 'main' && !document.getElementById('prof-edit')) paint(); publish(); } } catch (e) { /* ignoré */ } }
   async function dcConnect() {
     if (!token()) { toast('Connecte-toi d’abord à ton compte Sonora'); return; }
     if (discordName()) {
@@ -482,6 +482,7 @@ html.mobile #prof .pr-artw .pr-chip b { max-width: none; flex: 1; text-align: le
   // ---------- téléphone : reprendre ton profil du compte (bio, bannière, typos, phrase, modules, badges) ----------
   let MINE = null, mineAt = 0;
   async function pullMine(force) {
+    if (document.getElementById('prof-edit')) return MINE;
     if (!token()) return null;
     const isMob = document.documentElement.classList.contains('mobile');
     if (!force && MINE && Date.now() - mineAt < 10 * 60 * 1000) return MINE;
@@ -771,6 +772,8 @@ html.mobile #prof .pr-artw .pr-chip b { max-width: none; flex: 1; text-align: le
     const name = (P && P.name) || 'Toi', handle = P ? '@' + String(P.name || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '') : 'Profil local';
     const av = P && window.sonoraProfile.avatar ? window.sonoraProfile.avatar(P) : `<span class="pr-ini">${esc(name.slice(0, 1).toUpperCase())}</span>`;
     const s = stats(per); view = s;
+    // téléphone : si ton compte (PC) a plus d'écoutes, on montre exactement les mêmes modules que sur le PC
+    const RM = document.documentElement.classList.contains('mobile') && MINE && MINE.stats && (MINE.stats.plays || 0) > (stats('month').plays || 0) ? MINE : null;
     const INS = window.sonoraBadges && window.sonoraBadges.insights ? window.sonoraBadges.insights(PER[per][1]) : null, HW = stats('week'), HOT = HW.tracks[0] || null; view.hot = HOT;
     const rec = (S.recent && S.recent.length ? S.recent : Object.entries(PL.last).sort((a, b) => b[1] - a[1]).map(([k]) => PL.tr[k]).filter(Boolean)).slice(0, 5);
     const recHTML = rec.length ? rec.map((t, i) => rowT(t, i, 'rec', ago(PL.last[keyOf(t)]))).join('') : '<div class="pr-empty">Rien écouté pour l’instant.</div>';
@@ -782,7 +785,7 @@ html.mobile #prof .pr-artw .pr-chip b { max-width: none; flex: 1; text-align: le
       pls.map((p) => { const im = typeof mosaicImgs === 'function' ? mosaicImgs(p.tracks) : []; const cover = p.cover ? `<span class="m" style="grid-template-columns:1fr"><i${bg(p.cover)}></i></span>` : im.length >= 4 ? `<span class="m">${im.map((u) => `<i${bg(u)}></i>`).join('')}</span>` : im[0] ? `<span class="m" style="grid-template-columns:1fr"><i${bg(im[0])}></i></span>` : '';
         return `<button class="pr-pl" data-pr="pl" data-id="${esc(p.id)}">${cover}<div><b>${esc(p.name)}</b><span>${(p.tracks || []).length} titres</span></div></button>`; }).join('');
     const myBio = window.sonoraBadges ? window.sonoraBadges.getBio() : '', ban = (() => { try { return localStorage.getItem('sonora.banner') || ''; } catch (e) { return ''; } })();
-    return (ban ? `<div class="pr-banner" style="background-image:url('${ban}')"></div>` : '') + header(P, (P && P.display) || name, handle, av, s) + (() => { const bd = window.sonoraBadges ? window.sonoraBadges.bioCard(true, null, !!myBio) : ''; return `<div class="pr-bio${myBio || bd ? '' : ' empty'}"${PFS.style('b')}>${myBio ? esc(myBio) : ''}${bd}</div>`; })() +
+    return (ban ? `<div class="pr-banner" style="background-image:url('${ban}')"></div>` : '') + header(P, (P && P.display) || name, handle, av, RM ? Object.assign({}, s, { plays: RM.stats.plays || 0, secs: RM.stats.secs || 0 }) : s) + (() => { const bd = window.sonoraBadges ? window.sonoraBadges.bioCard(true, null, !!myBio) : ''; return `<div class="pr-bio${myBio || bd ? '' : ' empty'}"${PFS.style('b')}>${myBio ? esc(myBio) : ''}${bd}</div>`; })() +
       modsHTML({
         tr: `<h3>Top titres <small>${PER[per][0]}</small><span class="pr-tot">${dur(s.secs)}</span></h3><div class="pr-scroll">${trHTML}</div>`,
         art: `<h3>Top artistes <small>${PER[per][0]}</small></h3><div class="pr-artw">${artHTML}</div>`,
@@ -793,7 +796,18 @@ html.mobile #prof .pr-artw .pr-chip b { max-width: none; flex: 1; text-align: le
         gen: `<h3>Genres <small>${PER[per][0]}</small></h3>${genHTML(INS && INS.genres, INS && INS.gTotal)}`,
         map: `<h3>Carte du monde <small>${PER[per][0]}</small></h3>${mapHTML(INS && INS.conts, INS && INS.cTotal)}`,
         hrs: `<h3>Heures d’écoute</h3>${hrsHTML(INS && INS.hours)}`,
-        quote: `<h3>Phrase épinglée</h3>${quoteHTML(getQuote(), true)}`
+        quote: `<h3>Phrase épinglée</h3>${quoteHTML(getQuote(), true)}`,
+        ...(RM ? (() => {
+          const I = RM.ins || {}, o = {};
+          if (RM.tracks && RM.tracks.length) o.tr = `<h3>Top titres <small>Mois</small><span class="pr-tot">${dur((RM.stats && RM.stats.secs) || 0)}</span></h3><div class="pr-scroll">${RM.tracks.map((t, i) => rankT(t, i, 'mtop', t.n)).join('')}</div>`;
+          if (RM.artists && RM.artists.length) o.art = `<h3>Top artistes <small>Mois</small></h3><div class="pr-artw">${artistsBlock(RM.artists, 'mart')}</div>`;
+          if (RM.recent && RM.recent.length) o.rec = `<h3>Récents</h3>${RM.recent.map((t, i) => rowT(t, i, 'mrec')).join('')}`;
+          if (RM.hot) o.hot = `<h3>Le son du moment</h3>${hotHTML({ t: RM.hot, n: RM.hot.n || 0 }).replace('data-pr="hot"', 'data-pr="mhot"')}`;
+          if (I.g && I.g.length) o.gen = `<h3>Genres <small>Mois</small></h3>${genHTML(I.g, I.gt)}`;
+          if (I.c && Object.keys(I.c).length) o.map = `<h3>Carte du monde <small>Mois</small></h3>${mapHTML(I.c, I.ct)}`;
+          if (I.h) o.hrs = `<h3>Heures d’écoute</h3>${hrsHTML(I.h)}`;
+          return o;
+        })() : {})
       });
   }
   function friendsHTML() {
@@ -976,6 +990,10 @@ html.mobile #prof .pr-artw .pr-chip b { max-width: none; flex: 1; text-align: le
         toast('Playlist ajoutée à ta bibliothèque'); return;
       }
       case 'art': openArtist(view.artists[i] && view.artists[i].name); return;
+      case 'mtop': if (MINE && MINE.tracks) playFrom(MINE.tracks, i, 'Ton top du mois'); return;
+      case 'mrec': if (MINE && MINE.recent) playFrom(MINE.recent, i, 'Tes écoutes récentes'); return;
+      case 'mhot': if (MINE && MINE.hot) playFrom([MINE.hot], 0, 'Le son du moment'); return;
+      case 'mart': openArtist(MINE && MINE.artists && MINE.artists[i] && MINE.artists[i].name); return;
       case 'fart': openArtist(C && C.artists && C.artists[i] && C.artists[i].name); return;
     }
     close();

@@ -60,7 +60,7 @@
   async function pick() {
     const api = window.api || {};
     if (api.pickImageData) return api.pickImageData();
-    return new Promise((res) => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = () => { const f = i.files && i.files[0]; if (!f) return res(null); const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); }; i.click(); });
+    return new Promise((res) => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.style.cssText = 'position:fixed;left:-9999px;opacity:0'; (box || document.body).appendChild(i); i.onchange = () => { const f = i.files && i.files[0]; setTimeout(() => i.remove(), 0); if (!f) return res(null); const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); }; i.click(); });
   }
 
   function place() {
