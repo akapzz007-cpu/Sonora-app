@@ -193,6 +193,7 @@
         throw new Error('RELAY_EMPTY');
       } catch (e) {
         // seulement l'API officielle de YouTube (par ton serveur Sonora) : plus de lecture directe des pages YouTube
+        window.__ytsErr = String((e && e.message) || e).slice(0, 60);   // diagnostic (temporaire)
         throw e;
       }
     },
@@ -265,6 +266,7 @@
     window.addEventListener('message', (e) => {
       if (e.source !== f.contentWindow || e.origin !== RELAY) return;
       const m = e.data; if (!m || !m.__ytp) return;
+      if (m.ev === 'boot') { self._boot = true; return; }
       if (typeof m.t === 'number') self._t = m.t;
       if (typeof m.d === 'number' && m.d > 0) self._d = m.d;
       if (m.ev === 'ready' && !self._ok) { self._ok = true; const q = self._q; self._q = []; q.forEach((c) => self._send(c[0], c[1])); if (ev.onReady) ev.onReady({ target: self }); }
@@ -283,7 +285,7 @@
   Player.prototype.setVolume = function (v) { this._call('setVolume', [v]); };
   Player.prototype.getCurrentTime = function () { return this._t; };
   Player.prototype.getDuration = function () { return this._d; };
-  window.sonoraYtpWhy = () => { const p = window.__ytpP; return 'pret=' + (p ? p._ok : '-') + ' etat=' + (p ? p._s : '-') + ' err=' + (window.__ytpErr == null ? '-' : window.__ytpErr); };
+  window.sonoraYtpWhy = () => { const p = window.__ytpP; return 'page=' + (p ? !!p._boot : '-') + ' pret=' + (p ? p._ok : '-') + ' etat=' + (p ? p._s : '-') + ' err=' + (window.__ytpErr == null ? '-' : window.__ytpErr); };
   // loading:1 empêche le script officiel iframe_api (chargé ensuite) de remplacer ce lecteur
   window.YT = { loading: 1, loaded: 1, Player, PlayerState: { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 } };
 })();

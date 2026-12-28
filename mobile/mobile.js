@@ -854,7 +854,7 @@ try { if (window.Capacitor && typeof window.Capacitor.getPlatform === 'function'
   if (!document.documentElement.classList.contains('ios') || typeof window.toast !== 'function') return;
   const base = window.toast;
   window.toast = function (msg, ...rest) {
-    try { if (typeof msg === 'string' && /extrait de 30 s/.test(msg) && window.sonoraYtpWhy) msg += ' [' + window.sonoraYtpWhy() + ']'; } catch (e) { /* ignoré */ }
+    try { if (typeof msg === 'string' && /extrait de 30 s/.test(msg) && window.sonoraYtpWhy) msg += ' [' + window.sonoraYtpWhy() + (window.__ytsErr ? ' recherche=' + window.__ytsErr : '') + ']'; } catch (e) { /* ignoré */ }
     return base.call(this, msg, ...rest);
   };
 })();

@@ -398,10 +398,12 @@ async function ytChannel(request, env, url) {
 const YTP_HTML = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin"><title>Sonora</title>
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p{width:100%;height:100%}</style></head>
-<body><div id="p"></div><script src="https://www.youtube.com/iframe_api"></script><script>
+<body><div id="p"></div><script>try { parent.postMessage({ __ytp: 1, ev: 'boot' }, '*'); } catch (e) {}</script><script src="https://www.youtube.com/iframe_api"></script><script>
 var P = null, ready = false, host = null;
-function ok(o) { return /^capacitor:\\/\\/localhost$|^https?:\\/\\/localhost(:\\d+)?$|^ionic:\\/\\/localhost$/.test(o); }
-function post(m) { if (!host) return; m.__ytp = 1; try { parent.postMessage(m, '*'); } catch (e) {}   // '*' : l'adresse capacitor:// ne sert pas de cible fiable ; le message ne contient que l'état du lecteur }
+/* l'origine de l'appli iPhone peut apparaître comme « null » ; la page ne pilote qu'un lecteur YouTube, rien de sensible */
+function ok(o) { return true; }
+/* '*' : l'adresse capacitor:// ne sert pas de cible fiable ; le message ne contient que l'état du lecteur */
+function post(m) { m.__ytp = 1; try { parent.postMessage(m, '*'); } catch (e) {} }
 function onYouTubeIframeAPIReady() {
   P = new YT.Player('p', { width: '100%', height: '100%',
     playerVars: { controls: 0, disablekb: 1, playsinline: 1, rel: 0, fs: 0, iv_load_policy: 3, origin: location.origin },
