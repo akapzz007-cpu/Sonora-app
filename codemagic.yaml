@@ -19,7 +19,7 @@ workflows:
           cd mobile
           npm install
           node build-www.js
-          ls www | head -n 20
+          ls www > /dev/null
           if [ ! -d ios ]; then npx cap add ios; fi
           # Xcode récent n'accepte plus iOS 14 : on vise iOS 15 minimum (projet + Pods)
           sed -i '' "s/platform :ios, '[0-9.]*'/platform :ios, '15.0'/" ios/App/Podfile
@@ -43,7 +43,7 @@ workflows:
             IPHONEOS_DEPLOYMENT_TARGET=15.0 \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           # retrouve l'app fabriquée, où qu'Xcode l'ait rangée
-          APP=$(find build/Build/Products -type d -name "*.app" -path "*iphoneos*" | head -n 1)
+          APP=$(find build/Build/Products -type d -name "*.app" -path "*iphoneos*" -print -quit)
           echo "App trouvée : $APP"
           test -n "$APP"
           test -f "$APP/Info.plist"
@@ -51,7 +51,7 @@ workflows:
           rm -rf Payload Sonora.ipa && mkdir Payload
           ditto "$APP" "Payload/App.app"
           ditto -c -k --sequesterRsrc --keepParent Payload Sonora.ipa
-          unzip -l Sonora.ipa | head -n 15
+          unzip -l Sonora.ipa > ipa-contenu.txt; grep -c "App.app" ipa-contenu.txt
           ls -lh Sonora.ipa
     artifacts:
       - mobile/ios/App/Sonora.ipa
