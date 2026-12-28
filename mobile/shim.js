@@ -251,7 +251,7 @@
   const RELAY = 'https://sonora.akapzz007.workers.dev';
   function Player(id, opts) {
     const self = this, ev = (opts && opts.events) || {};
-    this._t = 0; this._d = 0; this._ok = false; this._q = [];
+    this._t = 0; this._d = 0; this._s = -1; this._ok = false; this._q = [];
     const old = document.getElementById(id);
     const f = document.createElement('iframe');
     f.id = id; f.src = RELAY + '/ytp';
@@ -260,7 +260,7 @@
     f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
     f.style.border = '0';
     if (old && old.parentNode) old.parentNode.replaceChild(f, old); else document.body.appendChild(f);
-    this._f = f;
+    this._f = f; window.__ytpP = this;
     const hello = setInterval(() => { if (self._ok) clearInterval(hello); else self._send('hello'); }, 400);
     window.addEventListener('message', (e) => {
       if (e.source !== f.contentWindow || e.origin !== RELAY) return;
@@ -268,19 +268,22 @@
       if (typeof m.t === 'number') self._t = m.t;
       if (typeof m.d === 'number' && m.d > 0) self._d = m.d;
       if (m.ev === 'ready' && !self._ok) { self._ok = true; const q = self._q; self._q = []; q.forEach((c) => self._send(c[0], c[1])); if (ev.onReady) ev.onReady({ target: self }); }
-      else if (m.ev === 'state' && ev.onStateChange) ev.onStateChange({ data: m.data, target: self });
-      else if (m.ev === 'error' && ev.onError) ev.onError({ data: m.data, target: self });
+      else if (m.ev === 'state') { self._s = m.data; if (ev.onStateChange) ev.onStateChange({ data: m.data, target: self }); }
+      else if (m.ev === 'error') { window.__ytpErr = m.data; if (ev.onError) ev.onError({ data: m.data, target: self }); }
     });
   }
   Player.prototype._send = function (fn, args) { try { this._f.contentWindow.postMessage({ __ytc: 1, fn, args: args || [] }, RELAY); } catch (e) { /* ignoré */ } };
   Player.prototype._call = function (fn, args) { if (this._ok || fn === 'hello') this._send(fn, args); else this._q.push([fn, args]); };
-  Player.prototype.loadVideoById = function (v) { this._t = 0; this._d = 0; this._call('loadVideoById', [v]); };
+  Player.prototype.loadVideoById = function (v) { this._t = 0; this._d = 0; this._s = 3; this._call('loadVideoById', [v]); };
+  Player.prototype.getPlayerState = function () { return this._s; };
+  Player.prototype.getVideoLoadedFraction = function () { return this._d ? 1 : 0; };
   Player.prototype.cueVideoById = function (v) { this._t = 0; this._d = 0; this._call('cueVideoById', [v]); };
   ['playVideo', 'pauseVideo', 'stopVideo', 'mute', 'unMute', 'setPlaybackQuality'].forEach((n) => { Player.prototype[n] = function () { this._call(n, [].slice.call(arguments)); }; });
   Player.prototype.seekTo = function (s, a) { this._t = s; this._call('seekTo', [s, a]); };
   Player.prototype.setVolume = function (v) { this._call('setVolume', [v]); };
   Player.prototype.getCurrentTime = function () { return this._t; };
   Player.prototype.getDuration = function () { return this._d; };
+  window.sonoraYtpWhy = () => { const p = window.__ytpP; return 'pret=' + (p ? p._ok : '-') + ' etat=' + (p ? p._s : '-') + ' err=' + (window.__ytpErr == null ? '-' : window.__ytpErr); };
   // loading:1 empêche le script officiel iframe_api (chargé ensuite) de remplacer ce lecteur
   window.YT = { loading: 1, loaded: 1, Player, PlayerState: { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 } };
 })();

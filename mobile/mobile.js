@@ -848,3 +848,13 @@ try { if (window.Capacitor && typeof window.Capacitor.getPlatform === 'function'
   };
   setTimeout(() => { const m = document.getElementById('main'); if (m && m.clientHeight < innerHeight * 0.5) run(); }, 5000);   // n'apparaît plus que si la zone de contenu est encore trop petite
 })();
+
+/* iPhone (temporaire) : quand YouTube retombe sur l'extrait de 30 s, le message dit pourquoi */
+(() => {
+  if (!document.documentElement.classList.contains('ios') || typeof window.toast !== 'function') return;
+  const base = window.toast;
+  window.toast = function (msg, ...rest) {
+    try { if (typeof msg === 'string' && /extrait de 30 s/.test(msg) && window.sonoraYtpWhy) msg += ' [' + window.sonoraYtpWhy() + ']'; } catch (e) { /* ignoré */ }
+    return base.call(this, msg, ...rest);
+  };
+})();
