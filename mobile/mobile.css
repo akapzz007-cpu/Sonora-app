@@ -990,3 +990,9 @@ html.ios #search-pop { height: auto !important; bottom: calc(var(--tab-h) + var(
 /* iPhone : la grille de l'appli gardait une 2e rangée vide (zone noire, #main réduit à ~270 px) -> une seule rangée, comme sur Android */
 html.ios:not(.srch):not([data-v=playlist]):not([data-v=collection]) #app { grid-template-areas: "top" !important; grid-template-rows: minmax(0, 1fr) !important; }
 html.ios:not(.srch):not([data-v=playlist]):not([data-v=collection]) #topbar { grid-area: 1 / 1 !important; }
+/* iPhone : la grille ne donne que ~270 px au contenu -> on place le contenu à la main sur toute la hauteur (jusqu'au mini-lecteur) */
+html.ios:not(.srch):not([data-v=playlist]):not([data-v=collection]) #main {
+  position: absolute !important; left: 0 !important; right: 0 !important; top: 0 !important;
+  bottom: calc(var(--tab-h) + var(--sab) + 70px) !important; height: auto !important; max-height: none !important; z-index: 1;
+}
+html.ios:not(.srch):not([data-v=playlist]):not([data-v=collection]) #topbar { position: relative; z-index: 5; }

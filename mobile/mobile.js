@@ -841,6 +841,7 @@ try { if (window.Capacitor && typeof window.Capacitor.getPlatform === 'function'
       `#home-root ${box(document.getElementById('home-root'))}`,
       `à y=${y} : ${who(at)}`,
       `  ${box(at)}`,
+      'enfants #app : ' + [...(document.getElementById('app') || document.body).children].map((c) => { const r = c.getBoundingClientRect(); return (c.id || c.className || c.tagName) + ':' + Math.round(r.height) + (getComputedStyle(c).display === 'none' ? '(caché)' : ''); }).join(' | '),
     ];
     d.innerHTML = '<b style="position:absolute;right:10px;top:6px;font-size:16px" data-x>✕</b>' + L.map((t) => t.replace(/</g, '&lt;')).join('\n');
     d.onclick = (e) => { if (e.target.closest('[data-x]')) d.remove(); else run(); };
