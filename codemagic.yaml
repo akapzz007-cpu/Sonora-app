@@ -1,0 +1,38 @@
+# Fabrique l'app iPhone de Sonora sur un Mac de Codemagic (aucun Mac nécessaire chez toi).
+# Lancement : codemagic.io → ton appli « Sonora-app » → « Start new build » → workflow « Sonora iPhone ».
+# Résultat : Sonora.ipa (non signé) à installer avec Sideloadly, qui le signe avec ton identifiant Apple.
+workflows:
+  sonora-iphone:
+    name: Sonora iPhone
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      node: 22
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Préparer l'appli (interface + projet iOS)
+        script: |
+          cd mobile
+          npm install
+          node build-www.js
+          [ -d ios ] || npx cap add ios
+          npx cap sync ios
+          # musique qui continue en arrière-plan (fichiers audio du téléphone) + nom affiché
+          PL=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" "$PL" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string audio" "$PL" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Sonora" "$PL" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Sonora" "$PL"
+      - name: Fabriquer l'app (sans signature)
+        script: |
+          cd mobile/ios/App
+          if [ -d App.xcworkspace ]; then TARGET="-workspace App.xcworkspace"; else TARGET="-project App.xcodeproj"; fi
+          xcodebuild $TARGET -scheme App -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          rm -rf Payload && mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry Sonora.ipa Payload
+          ls -lh Sonora.ipa
+    artifacts:
+      - mobile/ios/App/Sonora.ipa
