@@ -17,6 +17,8 @@ h = h.replace('<script src="https://www.youtube.com/iframe_api"></script>', '<sc
 h = h.replace('</body>', '<script src="mobile.js"></script>\n</body>');
 h = h.replace('</head>', '<link rel="stylesheet" href="mobile.css">\n</head>');
 h = h.replace("connect-src 'self' https://lrclib.net https://itunes.apple.com", "connect-src 'self' https: data: blob:");
+// iPhone : le lecteur YouTube officiel est affiché depuis la page /ytp du relais (voir mobile-shim.js)
+h = h.replace('frame-src https://www.youtube.com', 'frame-src https://sonora.akapzz007.workers.dev https://www.youtube.com');
 h = h.replace('<html', '<html class="mobile"');
 fs.writeFileSync(path.join(OUT, 'index.html'), h);
 console.log('www/ prêt (' + fs.readdirSync(OUT).length + ' fichiers)');

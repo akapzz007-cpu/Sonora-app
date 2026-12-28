@@ -391,6 +391,38 @@ async function ytChannel(request, env, url) {
   return new Response(body, { status: 200, headers: HEADERS });
 }
 
+
+// Page du lecteur YouTube officiel (IFrame API) pour l'appli iPhone : l'appli l'affiche dans un cadre et la pilote par messages.
+// Sur iPhone, l'appli n'a pas d'adresse web (capacitor://), et YouTube refuse alors d'intégrer ses vidéos ;
+// cette page, servie par le relais (https), est l'intégration officielle normale.
+const YTP_HTML = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin"><title>Sonora</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p{width:100%;height:100%}</style></head>
+<body><div id="p"></div><script src="https://www.youtube.com/iframe_api"></script><script>
+var P = null, ready = false, host = null;
+function ok(o) { return /^capacitor:\\/\\/localhost$|^https?:\\/\\/localhost(:\\d+)?$|^ionic:\\/\\/localhost$/.test(o); }
+function post(m) { if (!host) return; m.__ytp = 1; try { parent.postMessage(m, '*'); } catch (e) {}   // '*' : l'adresse capacitor:// ne sert pas de cible fiable ; le message ne contient que l'état du lecteur }
+function onYouTubeIframeAPIReady() {
+  P = new YT.Player('p', { width: '100%', height: '100%',
+    playerVars: { controls: 0, disablekb: 1, playsinline: 1, rel: 0, fs: 0, iv_load_policy: 3, origin: location.origin },
+    events: {
+      onReady: function () { ready = true; post({ ev: 'ready' }); },
+      onStateChange: function (e) { post({ ev: 'state', data: e.data, t: P.getCurrentTime() || 0, d: P.getDuration() || 0 }); },
+      onError: function (e) { post({ ev: 'error', data: e.data }); }
+    } });
+  setInterval(function () { if (ready) post({ ev: 'time', t: P.getCurrentTime() || 0, d: P.getDuration() || 0 }); }, 250);
+}
+var FN = { loadVideoById: 1, cueVideoById: 1, playVideo: 1, pauseVideo: 1, stopVideo: 1, seekTo: 1, setVolume: 1, mute: 1, unMute: 1, setPlaybackQuality: 1 };
+addEventListener('message', function (e) {
+  if (!ok(e.origin)) return;
+  var m = e.data; if (!m || !m.__ytc) return;
+  host = e.origin;
+  if (m.fn === 'hello') { if (ready) post({ ev: 'ready' }); return; }
+  if (!ready || !FN[m.fn]) return;
+  try { P[m.fn].apply(P, m.args || []); } catch (x) {}
+});
+</script></body></html>`;
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -400,6 +432,7 @@ export default {
     if (url.pathname === '/p') return proxy(request, url);
     if (url.pathname === '/connect') return connect(request, env, url);
     if (url.pathname === '/ytch') return ytChannel(request, env, url);
+    if (url.pathname === '/ytp') return new Response(YTP_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600', 'Referrer-Policy': 'strict-origin-when-cross-origin' } });
     if (url.pathname !== '/yt') return json({ error: 'not_found' }, 404);
 
     const q = (url.searchParams.get('q') || '').trim().slice(0, 150);

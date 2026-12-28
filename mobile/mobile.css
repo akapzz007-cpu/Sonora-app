@@ -996,3 +996,6 @@ html.ios:not(.srch):not([data-v=playlist]):not([data-v=collection]) #main {
   bottom: calc(var(--tab-h) + var(--sab) + 70px) !important; height: auto !important; max-height: none !important; z-index: 1;
 }
 html.ios:not(.srch):not([data-v=playlist]):not([data-v=collection]) #topbar { position: relative; z-index: 5; }
+/* iPhone : les listes s'arrêtent au-dessus du mini-lecteur et des onglets (paramètres, playlists) */
+html.ios .set-navlist, html.ios .set-body, html.ios .set-content { padding-bottom: calc(var(--tab-h) + var(--sab) + 110px) !important; }
+html.ios[data-v=playlist] #main, html.ios[data-v=collection] #main, html.ios[data-v=liked] #main { padding-bottom: calc(var(--tab-h) + var(--sab) + 110px) !important; }
