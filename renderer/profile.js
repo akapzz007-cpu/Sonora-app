@@ -289,6 +289,19 @@ html.mobile #prof .pr-cols { display: block !important; }
 html.mobile #prof .pr-col { width: auto !important; }
 html.mobile #prof .pr-mod { touch-action: pan-y; cursor: default; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform .2s, box-shadow .2s; }
 html.mobile #prof .pr-mod.pr-armed { transform: scale(1.03); box-shadow: 0 18px 40px -10px rgba(0, 0, 0, .7); }
+html.mobile #prof-edit { position: fixed !important; left: 0 !important; top: 0 !important; right: 0 !important; bottom: 0 !important; width: 100vw !important; height: 100dvh !important; max-height: none !important; margin: 0 !important; transform: none !important;
+  border-radius: 0 !important; border: 0 !important; z-index: 5600 !important; background: #0b0b10 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  padding: calc(var(--sat, 0px) + 8px) 16px 0 !important; box-sizing: border-box; overflow-y: auto !important; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none; display: flex; flex-direction: column; }
+html.mobile #prof-edit::-webkit-scrollbar { display: none; }
+html.mobile #prof-edit .pe-top { position: sticky; top: 0; z-index: 5; background: #0b0b10; padding: 8px 0 10px; display: flex; align-items: center; gap: 12px; }
+html.mobile #prof-edit .pe-x { width: 40px !important; height: 40px !important; flex: none; }
+html.mobile #prof-edit .pe-card { margin: 0 0 12px !important; border-radius: 18px !important; }
+html.mobile #prof-edit input, html.mobile #prof-edit textarea { font-size: 16px !important; }   /* évite le zoom automatique de l'iPhone */
+html.mobile #prof-edit .pe-fonts { grid-template-columns: 1fr 1fr !important; }
+html.mobile #prof-edit .pe-font { min-height: 64px; }
+html.mobile #prof-edit .pe-foot { position: sticky; bottom: 0; z-index: 5; margin: auto -16px 0 !important; padding: 12px 16px calc(var(--sab, 0px) + 12px) !important; background: linear-gradient(180deg, rgba(11,11,16,0), #0b0b10 30%); display: flex; gap: 10px; }
+html.mobile #prof-edit .pe-foot button { flex: 1; height: 52px; border-radius: 16px; font-size: 16px; }
+html.mobile .crp { z-index: 6000 !important; }
 html.mobile #prof .pr-artw { overflow: hidden; display: flex !important; flex-direction: column; gap: 8px; min-height: 0 !important; position: static !important; }
 html.mobile #prof .pr-m-art, html.mobile #prof .pr-artc { min-height: 0 !important; }
 html.mobile #prof .pr-bub { display: none !important; }
@@ -437,6 +450,26 @@ html.mobile #prof .pr-artw .pr-chip b { max-width: none; flex: 1; text-align: le
   const okImg = (u) => typeof u === 'string' && /^https?:\/\/(?!localhost)/.test(u) ? u : '';   // les pochettes locales (PC, téléphone) ne sont pas partagées
   const shareT = (t) => { const o = { id: t.id, title: t.title, artist: t.artist, album: t.album, image: okImg(t.image), duration: t.duration, videoId: t.videoId, source: t.source }; if (t.lazy || (t.source === 'youtube' && !t.videoId)) o.lazy = true; if (typeof t.src === 'string' && /^https?:\/\/(?!localhost)/.test(t.src)) o.src = t.src; return o; };
   let pubT = 0;
+  // ---------- téléphone : reprendre ton profil du compte (bio, bannière, typos, phrase, modules, badges) ----------
+  let MINE = null, mineAt = 0;
+  async function pullMine(force) {
+    if (!document.documentElement.classList.contains('mobile') || !token()) return null;
+    if (!force && MINE && Date.now() - mineAt < 10 * 60 * 1000) return MINE;
+    let r = null; try { r = await soc('mine'); } catch (e) { return MINE; }
+    const c = r && r.card; if (!c) return MINE; MINE = c; mineAt = Date.now();
+    const L = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, W = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* ignoré */ } };
+    if (!L('sonora.bio') && c.bio) W('sonora.bio', c.bio);
+    if (!L('sonora.bannerSm') && c.banner) { W('sonora.bannerSm', c.banner); if (!L('sonora.banner')) W('sonora.banner', c.banner); }
+    if (c.fonts && !PFS.get().n && !PFS.get().b) PFS.set(c.fonts);
+    if (!L('sonora.quote') && c.quote) W('sonora.quote', JSON.stringify(c.quote));
+    try { if (c.mods && !(S.settings && S.settings.prMods)) { S.settings.prMods = c.mods; persist(); } } catch (e) { /* ignoré */ }
+    W('sonora.badgesSync', JSON.stringify({ badges: c.badges || [], lvl: c.rank && c.rank.lvl }));
+    try { if (window.sonoraBadges && window.sonoraBadges.compute) window.sonoraBadges.compute(); } catch (e) { /* ignoré */ }
+    if (el && mode === 'main') paint();
+    return c;
+  }
+  window.sonoraPullMine = pullMine;
+  setTimeout(() => pullMine(), 4000);
   function publish() {
     if (!token()) return; clearTimeout(pubT);
     pubT = setTimeout(() => {
@@ -455,6 +488,11 @@ html.mobile #prof .pr-artw .pr-chip b { max-width: none; flex: 1; text-align: le
       { const h = mods().hidden; ['quote', 'hot'].forEach((k) => { if (h.includes(k)) card[k] = null; }); if (card.ins) { if (h.includes('gen')) card.ins.g = null; if (h.includes('map')) card.ins.c = null; if (h.includes('hrs')) card.ins.h = null; }
         if (h.includes('art')) card.artists = null; if (h.includes('tr')) card.tracks = null; if (h.includes('rec')) card.recent = null; if (h.includes('pls')) card.playlists = null;
         const pn = pinned(); if (card.playlists && pn.length) card.playlists.sort((a, b) => { const ia = pn.findIndex((p) => p.name === a.name), ib = pn.findIndex((p) => p.name === b.name); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); }); }
+      if (document.documentElement.classList.contains('mobile') && MINE) {
+        const keep = ['stats', 'artists', 'tracks', 'recent', 'playlists', 'hot', 'ins', 'badges', 'rank'];
+        const mp = (MINE.stats && MINE.stats.plays) || 0, pp = (card.stats && card.stats.plays) || 0;
+        if (pp < mp) keep.forEach((k) => { if (MINE[k] !== undefined && card[k] !== null) card[k] = MINE[k]; });
+      }
       let s = JSON.stringify(card); while (s.length > 560000 && card.playlists.length) { card.playlists.pop(); s = JSON.stringify(card); }
       // rien n'a changé depuis le dernier envoi : on n'écrit pas sur le serveur (économise ses écritures)
       const sig = s.length + ':' + s.replace(/"(updated|at)":\d+,?/g, '').split('').reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7);
@@ -792,6 +830,7 @@ html.mobile #prof .pr-artw .pr-chip b { max-width: none; flex: 1; text-align: le
     const n = document.getElementById('pr-fname'); if (n) { n.value = keep; if (foc) n.focus(); }
   }
   function open() {
+    pullMine();
     if (el) return close();
     save(); mode = 'main'; visOpen = false;
     veil = document.createElement('div'); veil.id = 'prof-veil'; document.body.appendChild(veil);

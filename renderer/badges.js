@@ -141,7 +141,15 @@
   function compute() {
     const p = playStats();
     const list = BADGES.map((b) => { const v = b.v(p) || 0, t = b.th.filter((x) => v >= x).length; return { id: b.id, name: b.name, what: b.what, th: b.th, v, t }; });
-    const lvl = Math.min(50, 1 + Math.floor(p.secs / 1800)), into = lvl >= 50 ? 1 : (p.secs % 1800) / 1800;
+    let lvl = Math.min(50, 1 + Math.floor(p.secs / 1800)), into = lvl >= 50 ? 1 : (p.secs % 1800) / 1800;
+    // téléphone : on garde les badges et le niveau gagnés sur tes autres appareils (carte de ton compte)
+    try {
+      const sy = JSON.parse(localStorage.getItem('sonora.badgesSync') || 'null');
+      if (sy) {
+        (sy.badges || []).forEach((x) => { const b = list.find((y) => y.id === x.id); if (b && +x.t > b.t) { b.t = Math.min(b.th.length, +x.t); if (b.th[b.t - 1] > b.v) b.v = b.th[b.t - 1]; } });
+        if (+sy.lvl > lvl) { lvl = Math.min(50, +sy.lvl); into = 0; }
+      }
+    } catch (e) { /* ignoré */ }
     return { lvl, gem: Math.floor((lvl - 1) / 10), into, secs: p.secs, list };
   }
   let last = null;

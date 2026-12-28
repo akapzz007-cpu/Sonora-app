@@ -4,7 +4,7 @@
 // - 60 recherches non déjà en cache par heure et par adresse IP, pour protéger ton quota.
 // Les règles de l'API YouTube interdisent de conserver ses données plus de 30 jours : la mémoire est donc limitée à 25 jours.
 
-const MAX_PER_HOUR = 60;
+const MAX_PER_HOUR = 200;   // recherches neuves par heure et par adresse (celles déjà en mémoire ne comptent pas)
 const CACHE_SECONDS = 7 * 24 * 3600;      // cache local au serveur Cloudflare le plus proche
 const KV_SECONDS = 25 * 24 * 3600;        // mémoire partagée (KV), toujours sous la limite des 30 jours
 const HEADERS = { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' };
@@ -266,6 +266,9 @@ async function social(env, me, body) {
     const s = JSON.stringify(body.card || {}); if (s.length > MAX_CARD) return json({ error: 'too_big' }, 413);
     await env.CACHE.put('soc:p:' + me, s); return json({ ok: true });
   }
+  if (op === 'mine') {                                             // ta propre carte (pour la reprendre sur un autre appareil)
+    const c = JSON.parse((await env.CACHE.get('soc:p:' + me)) || 'null'); return json({ card: c });
+  }
   if (op === 'view' || op === 'avatar') {                          // réservé aux amis
     const a = await getRel(env, me); if (!a.friends.includes(other)) return json({ error: 'not_friends' }, 403);
     if (op === 'avatar') { const av = await env.CACHE.get('acct:a:' + other); return json({ avatar: av || null }); }
@@ -442,8 +445,8 @@ export default {
     if (!env.YT_KEY) return json({ error: 'missing_key' }, 500);
 
     const cache = caches.default;
-    const cacheKey = new Request('https://cache.sonora.invalid/yt2?q=' + encodeURIComponent(q.toLowerCase()));
-    const kvKey = 'yt2:' + q.toLowerCase().replace(/\s+/g, ' ');   // « yt2 » : résultats filtrés (lisibles dans l'appli)
+    const cacheKey = new Request('https://cache.sonora.invalid/yt3?q=' + encodeURIComponent(q.toLowerCase()));
+    const kvKey = 'yt3:' + q.toLowerCase().replace(/\s+/g, ' ');   // « yt3 » : même recherche que Sonora sur PC
     if (env.CACHE) {                                              // mémoire partagée entre tous les serveurs
       const kv = await env.CACHE.get(kvKey);
       if (kv) return new Response(kv, { status: 200, headers: { ...HEADERS, 'X-Cache': 'KV' } });
@@ -459,8 +462,9 @@ export default {
     if (used >= MAX_PER_HOUR) return json({ error: 'rate_limited' }, 429, { 'Retry-After': '3600' });
     ctx.waitUntil(cache.put(rlKey, new Response(String(used + 1), { headers: { 'Cache-Control': 'max-age=3700' } })));
 
-    // videoEmbeddable=true : seulement les vidéos que leur propriétaire autorise à lire dans une autre appli (sinon « ne peut pas être lue ici »)
-    const s = await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&videoEmbeddable=true&maxResults=20&q=' + encodeURIComponent(q) + '&key=' + encodeURIComponent(env.YT_KEY));
+    // même recherche que Sonora sur PC (sans le filtre videoEmbeddable, qui écartait à tort beaucoup de clips officiels ;
+    // une vidéo vraiment non lisible est de toute façon détectée par l'appli, qui essaie alors la suivante)
+    const s = await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=20&q=' + encodeURIComponent(q) + '&key=' + encodeURIComponent(env.YT_KEY));
     if (!s.ok) return json({ error: s.status === 403 ? 'quota' : 'youtube_' + s.status }, s.status === 403 ? 503 : 502);
     const sj = await s.json();
     const items = (sj.items || []).filter((i) => i.id && i.id.videoId);
