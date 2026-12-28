@@ -31,6 +31,23 @@ workflows:
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" "$PL" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string audio" "$PL" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Sonora" "$PL" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Sonora" "$PL"
+          # iOS 27 exige le cycle de vie par « scènes » : on ajoute une scène qui charge l'écran Capacitor (Main.storyboard)
+          SM=":UIApplicationSceneManifest"
+          /usr/libexec/PlistBuddy -c "Delete $SM" "$PL" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add $SM dict" "$PL"
+          /usr/libexec/PlistBuddy -c "Add $SM:UIApplicationSupportsMultipleScenes bool false" "$PL"
+          /usr/libexec/PlistBuddy -c "Add $SM:UISceneConfigurations dict" "$PL"
+          /usr/libexec/PlistBuddy -c "Add $SM:UISceneConfigurations:UIWindowSceneSessionRoleApplication array" "$PL"
+          /usr/libexec/PlistBuddy -c "Add $SM:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0 dict" "$PL"
+          /usr/libexec/PlistBuddy -c "Add $SM:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneConfigurationName string Default" "$PL"
+          /usr/libexec/PlistBuddy -c "Add $SM:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneDelegateClassName string \$(PRODUCT_MODULE_NAME).SonoraSceneDelegate" "$PL"
+          /usr/libexec/PlistBuddy -c "Add $SM:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneStoryboardFile string Main" "$PL"
+          AD=ios/App/App/AppDelegate.swift
+          test -f "$AD"
+          if ! grep -q SonoraSceneDelegate "$AD"; then
+            printf '\n\n// Scène iOS 27 (ajoutée par la recette Codemagic)\nclass SonoraSceneDelegate: UIResponder, UIWindowSceneDelegate {\n    var window: UIWindow?\n    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {\n        for ctx in URLContexts { _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: ctx.url, options: [:]) }\n    }\n}\n' >> "$AD"
+          fi
+          tail -n 12 "$AD"
           ls -la ios/App
       - name: Fabriquer l'app (sans signature)
         script: |
