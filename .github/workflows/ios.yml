@@ -2,48 +2,56 @@
 # Lancement : onglet « Actions » du dépôt → « App iPhone » → « Run workflow ».
 # Résultat : un fichier Sonora.ipa (non signé) à installer avec Sideloadly, qui le signe avec ton identifiant Apple.
 name: App iPhone
-
 on:
   workflow_dispatch:
-
 jobs:
   ios:
     runs-on: macos-15-intel
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
+        with: { node-version: 22 }
       - name: Préparer l'appli (interface + projet iOS)
         working-directory: mobile
         run: |
+          set -euxo pipefail
           npm install
           node build-www.js
-          [ -d ios ] || npx cap add ios
+          if [ ! -d ios ]; then npx cap add ios; fi
+          sed -i '' "s/platform :ios, '[0-9.]*'/platform :ios, '15.0'/" ios/App/Podfile
+          sed -i '' "s/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g" ios/App/App.xcodeproj/project.pbxproj
           npx cap sync ios
-          # musique qui continue quand l'appli est en arrière-plan (fichiers audio du téléphone)
           PL=ios/App/App/Info.plist
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" "$PL" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string audio" "$PL" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Sonora" "$PL" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Sonora" "$PL"
-
+          SM=":UIApplicationSceneManifest"
+          /usr/libexec/PlistBuddy -c "Delete $SM" "$PL" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add $SM dict" "$PL"
+          /usr/libexec/PlistBuddy -c "Add $SM:UIApplicationSupportsMultipleScenes bool false" "$PL"
+          /usr/libexec/PlistBuddy -c "Add $SM:UISceneConfigurations dict" "$PL"
+          /usr/libexec/PlistBuddy -c "Add $SM:UISceneConfigurations:UIWindowSceneSessionRoleApplication array" "$PL"
+          /usr/libexec/PlistBuddy -c "Add $SM:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0 dict" "$PL"
+          /usr/libexec/PlistBuddy -c "Add $SM:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneConfigurationName string Default" "$PL"
+          /usr/libexec/PlistBuddy -c "Add $SM:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneDelegateClassName string \$(PRODUCT_MODULE_NAME).SonoraSceneDelegate" "$PL"
+          /usr/libexec/PlistBuddy -c "Add $SM:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneStoryboardFile string Main" "$PL"
+          AD=ios/App/App/AppDelegate.swift
+          if ! grep -q SonoraSceneDelegate "$AD"; then
+            printf '\n\nclass SonoraSceneDelegate: UIResponder, UIWindowSceneDelegate {\n    var window: UIWindow?\n    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {\n        for ctx in URLContexts { _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: ctx.url, options: [:]) }\n    }\n}\n' >> "$AD"
+          fi
       - name: Fabriquer l'app (sans signature)
         working-directory: mobile/ios/App
         run: |
-          if [ -d App.xcworkspace ]; then TARGET="-workspace App.xcworkspace"; else TARGET="-project App.xcodeproj"; fi
-          xcodebuild $TARGET -scheme App -configuration Release -sdk iphoneos \
-            -destination 'generic/platform=iOS' -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
-          rm -rf Payload && mkdir Payload
-          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
-          zip -qry Sonora.ipa Payload
+          set -euxo pipefail
+          if [ -d App.xcworkspace ]; then TARGET=(-workspace App.xcworkspace); else TARGET=(-project App.xcodeproj); fi
+          xcodebuild "${TARGET[@]}" -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build IPHONEOS_DEPLOYMENT_TARGET=15.0 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          APP=$(find build/Build/Products -type d -name "*.app" -path "*iphoneos*" -print -quit)
+          test -n "$APP"
+          test -f "$APP/Info.plist"
+          rm -rf Payload Sonora.ipa && mkdir Payload
+          ditto "$APP" "Payload/App.app"
+          ditto -c -k --sequesterRsrc --keepParent Payload Sonora.ipa
           ls -lh Sonora.ipa
-
       - uses: actions/upload-artifact@v4
-        with:
-          name: Sonora-iPhone
-          path: mobile/ios/App/Sonora.ipa
-          retention-days: 14
+        with: { name: Sonora-iPhone, path: mobile/ios/App/Sonora.ipa, retention-days: 14 }
