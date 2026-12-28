@@ -1085,3 +1085,119 @@ html.mobile #app { padding-bottom: 0 !important; }
 html.mobile #main { padding-bottom: calc(var(--tab-h) + var(--sab) + 84px) !important; }
 html.ios:not(.srch):not([data-v=playlist]):not([data-v=collection]) #main { bottom: 0 !important; }
 html.ios #search-pop { bottom: calc(var(--tab-h) + var(--sab) + 64px) !important; }
+
+/* ===== mix : chaque vignette garde sa mosaïque à l'intérieur (avant elles se chevauchaient) ===== */
+html.mobile .hm-mixc, html.mobile .hm-dmc, html.mobile .gxc { position: relative !important; overflow: hidden !important; isolation: isolate; }
+html.mobile .hm-mosaic { position: absolute !important; inset: 0 !important; width: auto !important; height: auto !important; }
+html.mobile .hm-scroll > .hm-dm, html.mobile .hm-scroll > .hm-mix { flex: 0 0 156px !important; width: 156px !important; }
+html.mobile .hm-dm .hm-dmc, html.mobile .hm-mix .hm-mixc { width: 156px !important; height: 156px !important; border-radius: 10px !important; }
+html.mobile .hm-dmc.ht .hm-mixn, html.mobile .gx-t { font-size: 26px !important; }
+html.mobile .hm-scroll { gap: 14px !important; }
+
+/* ===== mini-lecteur complet : ♡ ⏮ ▶ ⏭ ===== */
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player #np-like { display: grid !important; place-items: center; width: 38px !important; height: 38px !important; flex: none !important; background: transparent !important; color: #fff !important; margin: 0 !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player #np-like svg { width: 22px !important; height: 22px !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player .controls > button#btn-prev, html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player .controls > button#btn-next { display: grid !important; place-items: center; width: 38px !important; height: 40px !important; background: transparent !important; color: #fff !important; box-shadow: none !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player .controls > button#btn-prev svg, html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player .controls > button#btn-next svg { width: 21px !important; height: 21px !important; fill: #fff !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player #btn-play { width: 42px !important; height: 42px !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player { gap: 4px !important; padding-right: 4px !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player .np { gap: 10px !important; margin-right: 2px !important; }
+
+/* ===== onglets : flou + assombri derrière, on ne voit plus le contenu au travers ===== */
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #sidebar { background: linear-gradient(0deg, rgba(6,6,9,.94) 0%, rgba(6,6,9,.86) 70%, rgba(6,6,9,.55) 100%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.2) !important; backdrop-filter: blur(22px) saturate(1.2) !important; border-top: 1px solid rgba(255,255,255,.05) !important; }
+html.ios html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #sidebar { transform: none !important; will-change: auto !important; }
+
+/* ===== « Récemment écouté » : carrousel de pochettes (doigt + flèches) ===== */
+.m-rc { margin: 6px 0 26px; position: relative; }
+.m-rc-h { display: flex; align-items: baseline; justify-content: space-between; padding: 0 16px; margin-bottom: 10px; }
+.m-rc-h h2 { font-size: 22px; font-weight: 800; margin: 0; }
+.m-rc-h h2 em { font-style: normal; color: var(--accent); }
+.m-rc-stage { position: relative; height: 232px; perspective: 900px; touch-action: pan-y; -webkit-user-select: none; user-select: none; overflow: hidden; }
+.m-rc-it { position: absolute; left: 50%; top: 10px; width: 196px; height: 196px; margin-left: -98px; border-radius: 14px; background: #222 center / cover no-repeat;
+  box-shadow: 0 20px 44px -16px rgba(0,0,0,.85); transition: transform .42s cubic-bezier(.2, .9, .2, 1), opacity .42s, filter .42s; will-change: transform; cursor: pointer; }
+.m-rc-it.on { box-shadow: 0 26px 56px -14px rgba(0,0,0,.95), 0 0 0 1px rgba(255,255,255,.06); }
+.m-rc-nav { position: absolute; top: 50%; z-index: 30; width: 38px; height: 38px; margin-top: -19px; border-radius: 50%; border: 0; display: grid; place-items: center;
+  background: rgba(0,0,0,.45); color: #fff; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.m-rc-nav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.m-rc-nav.l { left: 10px; } .m-rc-nav.r { right: 10px; }
+.m-rc-nav[disabled] { opacity: .25; }
+.m-rc-meta { text-align: center; margin-top: 4px; padding: 0 40px; }
+.m-rc-meta b { display: block; font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-rc-meta span { display: block; font-size: 13.5px; opacity: .65; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) .hm-scroll > .hm-dm .gxc, html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) .hm-scroll > .hm-mix .gxc, html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) .hm-scroll .hm-mixc { width: 156px !important; height: 156px !important; }
+
+/* paramètres : la barre d'onglets et le mini-lecteur restent visibles (pour revenir à l'accueil, la recherche…) */
+html.mobile.m-setopen:not(#q1):not(#q2):not(#q3):not(#q4) #sidebar { z-index: 330 !important; display: grid !important; }
+html.mobile.m-setopen:not(#q1):not(#q2):not(#q3):not(#q4) #player { z-index: 331 !important; }
+html.mobile.m-setopen .set-navlist, html.mobile.m-setopen #set-scroll, html.mobile.m-setopen .set-body { padding-bottom: calc(var(--tab-h) + var(--sab) + 96px) !important; }
+
+/* lecteur : onde qui défile d'un bord à l'autre de l'écran */
+html.mobile #fs .fs-seek .m-wave { margin: 0 -24px !important; width: calc(100% + 48px) !important; }
+/* pochette plein écran : nette au milieu (des boutons du haut jusque sous l'artiste), floutée au-dessus et en dessous */
+html.mobile #fs .m-fs-blur { display: none; }
+html.mobile[data-mcover=full] #fs .m-fs-blur { display: block; position: absolute; inset: -60px; z-index: 0; background: #111 center / cover no-repeat; filter: blur(46px) saturate(1.35) brightness(.5); transform: translateZ(0); pointer-events: none; }
+html.mobile[data-mcover=full] #fs .fs-main { position: relative; z-index: 1; }
+html.mobile[data-mcover=full] #fs .fs-cover { top: calc(var(--sat) + 56px) !important; height: calc(54dvh + 18px - var(--sat)) !important;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 13%, #000 66%, rgba(0,0,0,.55) 82%, transparent 100%) !important; mask-image: linear-gradient(180deg, transparent 0%, #000 13%, #000 66%, rgba(0,0,0,.55) 82%, transparent 100%) !important; }
+html.mobile[data-mcover=full] #fs .fs-shade { background: linear-gradient(180deg, rgba(0,0,0,.1) 0%, rgba(0,0,0,0) 40%, rgba(0,0,0,.55) 72%, rgba(0,0,0,.82) 100%) !important; z-index: 1; }
+
+/* Paramètres › Apparence : cartes « Pochette » avec aperçu de téléphone, carte « Barre de lecture » */
+#m-fsp .m-cv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 12px; }
+#m-fsp .m-cvc { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 10px 12px; border-radius: 20px; border: 1.5px solid transparent; background: rgba(255,255,255,.05); color: #fff; }
+#m-fsp .m-cvc.on { border-color: var(--accent); background: rgba(255,255,255,.08); }
+#m-fsp .m-cvc b { font-size: 16px; font-weight: 700; margin-top: 8px; }
+#m-fsp .m-cvc small { font-size: 12.5px; opacity: .6; }
+#m-fsp .m-ph { position: relative; width: 98px; height: 128px; border-radius: 18px 18px 6px 6px; border: 3px solid #2c2c33; border-bottom: 0; background: #121216; overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent); mask-image: linear-gradient(180deg, #000 70%, transparent); }
+#m-fsp .m-ph i { position: absolute; display: block; font-style: normal; }
+#m-fsp .m-ph-sb { left: 8px; right: 8px; top: 5px; height: 8px; display: flex; justify-content: space-between; align-items: center; z-index: 2; }
+#m-fsp .m-ph-sb b { font-size: 6.5px; font-weight: 700; } #m-fsp .m-ph-sb s { width: 16px; height: 4px; border-radius: 2px; background: #fff; text-decoration: none; }
+#m-fsp .m-ph-art { background: linear-gradient(135deg, #b7b7bd, #6f6f78) center / cover no-repeat; }
+#m-fsp .m-ph-art.square { left: 9px; right: 9px; top: 18px; height: 72px; border-radius: 8px; }
+#m-fsp .m-ph-art.full { left: 0; right: 0; top: 0; height: 100px; -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent); mask-image: linear-gradient(180deg, #000 60%, transparent); }
+#m-fsp .m-ph-l1 { left: 10px; width: 46px; top: 98px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.85); }
+#m-fsp .m-ph-l2 { left: 10px; width: 30px; top: 107px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.4); }
+#m-fsp .m-tl { padding: 16px 16px 14px; border-radius: 20px; background: rgba(255,255,255,.05); margin-bottom: 18px; }
+#m-fsp .m-tl-c { width: 100%; height: 46px; display: block; }
+#m-fsp .m-tl-t { display: flex; justify-content: space-between; font-size: 12.5px; opacity: .6; margin: 6px 0 12px; }
+#m-fsp .m-tl-r { display: flex; align-items: center; justify-content: space-between; }
+#m-fsp .m-tl-r small { display: block; font-size: 12.5px; opacity: .6; } #m-fsp .m-tl-r b { font-size: 17px; }
+#m-fsp .m-tl-b { height: 40px; padding: 0 18px; border-radius: 20px; border: 0; background: rgba(255,255,255,.12); color: #fff; font-weight: 700; font-size: 14.5px; }
+
+/* mini-lecteur : mêmes couleurs que sur PC */
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player { background: #070708 !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.055), 0 8px 24px rgba(0,0,0,.5) !important; border-radius: 14px !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player .seek #seek { accent-color: var(--accent); }
+/* Tout / Nouveautés / Tendances : couleurs de ton thème (Apparence) */
+html.mobile #topbar .m-chip { background: color-mix(in srgb, var(--accent) 16%, rgba(255,255,255,.08)) !important; color: #fff !important; }
+html.mobile #topbar .m-chip.on { background: var(--accent) !important; color: var(--on-acc, #0b0b10) !important; }
+
+/* ===== lecteur plein écran : tout calé en bas comme la référence (titre, onde, commandes, 2 icônes) ===== */
+html.mobile #fs .fs-main { padding: 0 !important; min-height: 100dvh !important; display: flex !important; flex-direction: column; }
+html.mobile #fs .fs-left { flex: 1 1 auto; justify-content: flex-end; padding: 0 0 calc(var(--sab) + 6px) !important; min-height: 100dvh; box-sizing: border-box; }
+html.mobile[data-mcover=square] #fs .fs-left, html.mobile:not([data-mcover=full]) #fs .fs-left { padding-top: calc(var(--sat) + 74px) !important; }
+html.mobile:not([data-mcover=full]) #fs .fs-cover { margin: 0 auto auto !important; max-width: min(100%, 52dvh) !important; }
+html.mobile #fs .fs-meta { margin: 0 0 16px !important; }
+html.mobile #fs .fs-title { font-size: 28px !important; }
+html.mobile #fs .fs-artist { font-size: 18px !important; }
+html.mobile #fs .m-fs-like { width: 52px !important; height: 52px !important; border-radius: 15px !important; }
+html.mobile #fs .fs-seek { grid-template-rows: 34px auto !important; row-gap: 8px !important; margin: 0 0 18px !important; }
+html.mobile #fs .fs-seek .m-wave { height: 34px !important; }
+html.mobile #fs .fs-ctrl { margin: 0 0 22px !important; padding: 0 6px; }
+html.mobile #fs .fs-ctrl .fs-play { width: 64px !important; height: 64px !important; background: transparent !important; color: #fff !important; box-shadow: none !important; }
+html.mobile #fs .fs-ctrl .fs-play svg { width: 42px !important; height: 42px !important; fill: #fff !important; }
+html.mobile #fs .fs-ctrl button:not(.fs-play) svg { width: 28px !important; height: 28px !important; }
+html.mobile #fs .fs-ctrl svg.m-dbl { width: 34px !important; height: 34px !important; fill: #fff !important; stroke: none !important; }
+html.mobile #fs .m-fs-row { justify-content: center; gap: 120px; margin: 0 0 4px; }
+html.mobile #fs .m-fs-row svg { width: 26px; height: 26px; opacity: .75; }
+html.mobile[data-mcover=full] #fs .fs-left { padding-top: 0 !important; }
+html.mobile[data-mcover=full] #fs .fs-cover { top: calc(var(--sat) + 40px) !important; height: calc(100dvh - 330px - var(--sab) - var(--sat)) !important; }
+
+html.mobile #fs .fs-left { position: absolute !important; left: 0 !important; right: 0 !important; top: 0 !important; bottom: 0 !important; margin: 0 !important; padding-left: 24px !important; padding-right: 24px !important; min-height: 0 !important; height: 100dvh; }
+html.mobile #fs .fs-ctrl .fs-play svg { color: #fff !important; }
+html.mobile #fs .fs-ctrl .fs-play svg * { fill: #fff !important; }
+html.mobile #fs .fs-seek .m-wave { margin: 0 -24px !important; }
+
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #fs .fs-ctrl button svg.m-dbl { width: 32px !important; height: 32px !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #fs .fs-ctrl .fs-play svg { width: 46px !important; height: 46px !important; }

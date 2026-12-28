@@ -315,6 +315,17 @@ html.mobile #prof .pr-btns .pr-ib { width: 42px !important; height: 42px !import
 html.mobile #prof .pr-artw { overflow: hidden; display: flex !important; flex-direction: column; gap: 8px; min-height: 0 !important; position: static !important; }
 html.mobile #prof .pr-m-art, html.mobile #prof .pr-artc { min-height: 0 !important; }
 html.mobile #prof .pr-bub { display: none !important; }
+html.mobile #prof .m-bubs { display: block; position: relative !important; height: 150px; margin: 2px 0 6px; pointer-events: none; }
+html.mobile #prof .m-bubs i { position: absolute; display: block; border-radius: 50%; background-size: cover !important; background-position: center !important; box-shadow: 0 10px 26px -8px rgba(0,0,0,.8), 0 0 0 3px #16161b; }
+html.mobile #prof .m-bubs i:nth-child(1) { width: 118px; height: 118px; left: calc(50% - 59px); top: 14px; z-index: 5; }
+html.mobile #prof .m-bubs i:nth-child(2) { width: 88px; height: 88px; left: calc(50% - 150px); top: 34px; z-index: 4; }
+html.mobile #prof .m-bubs i:nth-child(3) { width: 88px; height: 88px; left: calc(50% + 62px); top: 34px; z-index: 4; }
+html.mobile #prof .m-bubs i:nth-child(4) { width: 62px; height: 62px; left: calc(50% - 168px); top: 2px; z-index: 3; opacity: .85; }
+html.mobile #prof .m-bubs i:nth-child(5) { width: 62px; height: 62px; left: calc(50% + 106px); top: 0; z-index: 3; opacity: .85; }
+html.mobile #prof .pr-btns { gap: 8px !important; }
+html.mobile #prof .pr-right { gap: 10px !important; }
+html.mobile #prof .pr-soc .pr-fr { max-width: 46vw; overflow: hidden; }
+html.mobile #prof .pr-soc .pr-fr .pr-avs, html.mobile #prof .pr-soc .pr-fr [class*=av] { flex-shrink: 1; min-width: 0; overflow: hidden; }
 html.mobile #prof .pr-artw > div, html.mobile #prof .pr-arow { display: flex !important; flex-direction: column; gap: 8px; width: 100%; position: static !important; margin: 0 !important; }
 html.mobile #prof .pr-art { display: flex !important; flex-direction: column; gap: 8px; }
 html.mobile #prof .pr-artw .pr-chip { position: static !important; transform: none !important; display: flex; width: 100%; box-sizing: border-box; padding: 8px 12px 8px 10px; border-radius: 14px; background: rgba(255, 255, 255, .05); }
@@ -478,7 +489,7 @@ html.mobile #prof .pr-artw .pr-chip b { max-width: none; flex: 1; text-align: le
   const LS = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, LW = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* ignoré */ } };
   const profNow = () => ({ bio: LS('sonora.bio'), banner: LS('sonora.bannerSm'), fonts: PFS.get(), quote: getQuote(), mods: (S.settings && S.settings.prMods) || null });
   const profSig = (o) => { const t = JSON.stringify(o); let h = 7; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return t.length + ':' + h; };
-  const profStamp = () => { const sg = profSig(profNow()); if (sg !== LS('sonora.profSig')) { LW('sonora.profSig', sg); LW('sonora.profAt', String(Date.now())); } return +LS('sonora.profAt') || 0; };
+  const profStamp = () => { const sg = profSig(profNow()); if (!LS('sonora.profSig2')) { LW('sonora.profSig2', sg); LW('sonora.profAt2', '0'); return 0; } if (sg !== LS('sonora.profSig2')) { LW('sonora.profSig2', sg); LW('sonora.profAt2', String(Date.now())); } return +LS('sonora.profAt2') || 0; };   // 1re fois sur un appareil : 0, pour que la carte du compte gagne
   // ---------- téléphone : reprendre ton profil du compte (bio, bannière, typos, phrase, modules, badges) ----------
   let MINE = null, mineAt = 0;
   async function pullMine(force) {
@@ -488,7 +499,7 @@ html.mobile #prof .pr-artw .pr-chip b { max-width: none; flex: 1; text-align: le
     if (!force && MINE && Date.now() - mineAt < 10 * 60 * 1000) return MINE;
     let r = null; try { r = await soc('mine'); } catch (e) { return MINE; }
     const c = r && r.card; if (!c) return MINE; MINE = c; mineAt = Date.now();
-    const localAt = profStamp(), dirty = profSig(profNow()) !== LS('sonora.profSig');
+    const localAt = profStamp(), dirty = profSig(profNow()) !== LS('sonora.profSig2');
     const remoteAt = +c.profAt || 0;
     // la carte du compte est plus récente (modifiée sur ton autre appareil) : on la reprend telle quelle
     // (et sur un téléphone tout neuf, on reprend tout ce qui manque)
@@ -498,16 +509,17 @@ html.mobile #prof .pr-artw .pr-chip b { max-width: none; flex: 1; text-align: le
     if (c.fonts && (take || (!PFS.get().n && !PFS.get().b))) PFS.set(c.fonts);
     if (fill('sonora.quote') && c.quote !== undefined && (take || c.quote)) LW('sonora.quote', JSON.stringify(c.quote || null));
     try { if (c.mods && (take || !(S.settings && S.settings.prMods))) { S.settings.prMods = c.mods; persist(); } } catch (e) { /* ignoré */ }
-    if (take || !localAt) { LW('sonora.profSig', profSig(profNow())); LW('sonora.profAt', String(remoteAt || Date.now())); }
+    if (take || !localAt) { LW('sonora.profSig2', profSig(profNow())); LW('sonora.profAt2', String(remoteAt)); }
     if (isMob) LW('sonora.badgesSync', JSON.stringify({ badges: c.badges || [], lvl: c.rank && c.rank.lvl }));
     try { if (window.sonoraBadges && window.sonoraBadges.compute) window.sonoraBadges.compute(); } catch (e) { /* ignoré */ }
+    if (take) { try { window.dispatchEvent(new Event('sonora:profile')); if (typeof render === 'function') render(); } catch (e) { /* ignoré */ } }
     if (isMob) dcRefresh();
     if (el && mode === 'main') paint();
     return c;
   }
   window.sonoraPullMine = pullMine;
   setTimeout(() => pullMine(), 4000);
-  setInterval(() => { if (!document.hidden) pullMine(true); }, 2 * 60 * 1000);   // l'autre appareil a pu changer ton profil
+  setInterval(() => { if (!document.hidden) pullMine(true); }, 20 * 1000);   // l'autre appareil a pu changer ton profil (quasi instantané)
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pullMine(true); });
   function publish() {
     if (!token()) return; clearTimeout(pubT);
@@ -880,6 +892,12 @@ html.mobile #prof .pr-artw .pr-chip b { max-width: none; flex: 1; text-align: le
     const inp = document.getElementById('pr-fname'), keep = inp ? inp.value : '', foc = inp && document.activeElement === inp;
     if (mode !== 'friends') { FS.q = ''; FS.users = []; }
     el.innerHTML = mode === 'friends' ? friendsHTML() : mode === 'friend' ? friendHTML() : mainHTML(); pics();
+    // téléphone : les ronds des artistes en haut du module (pour le style, on ne clique pas dessus), les noms restent cliquables
+    if (document.documentElement.classList.contains('mobile')) el.querySelectorAll('.pr-artw').forEach((w) => {
+      const ims = [...w.querySelectorAll('.pr-chip i')].map((i) => i.getAttribute('style') || '').slice(0, 5); if (!ims.length) return;
+      const r = document.createElement('span'); r.className = 'm-bubs'; r.setAttribute('aria-hidden', 'true');
+      r.innerHTML = ims.map((st, k) => `<i style="${st.replace(/"/g, '&quot;')};--k:${k}"></i>`).join(''); w.prepend(r);
+    });
     const n = document.getElementById('pr-fname'); if (n) { n.value = keep; if (foc) n.focus(); }
   }
   function open() {
