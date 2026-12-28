@@ -975,3 +975,15 @@ html.mobile .plp-track.playing .t-img::before, html.mobile .plp-track.playing .t
 /* album, artiste, mix : même marge du haut que playlist et bibliothèque (zone de la caméra une seule fois) */
 html.mobile[data-v=lvpage][data-v][data-v][data-v][data-v] #app, html.mobile[data-v=mix][data-v][data-v][data-v][data-v] #app { padding-top: var(--sat) !important; }
 html.mobile[data-v=lvpage][data-v][data-v][data-v][data-v] #main, html.mobile[data-v=mix][data-v][data-v][data-v][data-v] #main { padding-top: 10px !important; }
+
+/* ===== iPhone (WebKit) : corrections d'affichage ===== */
+/* zones noires en défilant : WebKit n'aime pas will-change/contain sur la zone qui défile */
+html.ios #main { will-change: auto !important; contain: none !important; }
+html.ios .card, html.ios .hm-card, html.ios .hm-mix, html.ios .hm-dm, html.ios .track, html.ios .lib-card { content-visibility: visible !important; contain-intrinsic-size: none !important; }
+html.ios .hm-scroll { contain: none !important; }
+/* barre d'onglets et mini-lecteur : le flou ne marche pas avec translateZ sur WebKit -> fond plein */
+html.ios #sidebar, html.ios #player { transform: none !important; will-change: auto !important; }
+html.ios #sidebar { background: rgba(12, 12, 16, .97) !important; }
+html.ios #player { background: rgba(34, 34, 44, .97) !important; }
+/* recherche : la liste s'arrête au-dessus du mini-lecteur et des onglets au lieu de passer dessous */
+html.ios #search-pop { height: auto !important; bottom: calc(var(--tab-h) + var(--sab) + 76px) !important; }

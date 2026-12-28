@@ -818,3 +818,6 @@ setTimeout(() => { try { const c = S.settings && S.settings.eqm; if (c && c.on &
   };
   setTimeout(check, 9000); setInterval(check, 6 * 3600 * 1000);
 })();
+
+/* iPhone : repère la plateforme pour les corrections d'affichage propres à WebKit */
+try { if (window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() === 'ios') document.documentElement.classList.add('ios'); } catch (e) { /* ignoré */ }
