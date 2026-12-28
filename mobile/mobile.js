@@ -20,10 +20,16 @@
     });
   } catch (e) { /* hors Android */ }
   // un tap sur le mini-lecteur (hors cœur) ouvre le lecteur en grand
-  document.addEventListener('click', (e) => {
-    const np = e.target.closest('#player .np'); if (!np || e.target.closest('#np-like, #m-mini-dev')) return;
-    const b = document.getElementById('btn-full'); if (b) b.click();
-  });
+  // (au toucher direct : sur iPhone, un « click » sur une zone qui n'est pas un bouton se perdait souvent -> il fallait taper plusieurs fois)
+  let mpT = null, mpLast = 0;
+  const mpOpen = () => { if (Date.now() - mpLast < 600) return; mpLast = Date.now(); const b = document.getElementById('btn-full'); if (b) b.click(); };
+  const mpSkip = (t) => !t.closest || !t.closest('#player') || !!t.closest('#np-like, #m-mini-dev, button, a, input, [role=slider], .seek, #seek');
+  document.addEventListener('touchstart', (e) => { const t = e.target; if (mpSkip(t)) { mpT = null; return; } const p = e.touches[0]; mpT = { x: p.clientX, y: p.clientY, t: Date.now() }; }, { passive: true, capture: true });
+  document.addEventListener('touchend', (e) => {
+    const g = mpT; mpT = null; if (!g) return; const p = e.changedTouches[0];
+    if (Math.hypot(p.clientX - g.x, p.clientY - g.y) < 12 && Date.now() - g.t < 500) { e.preventDefault(); mpOpen(); }
+  }, { passive: false, capture: true });
+  document.addEventListener('click', (e) => { if (!mpSkip(e.target)) mpOpen(); });   // souris / clavier
 
   // --- barre d'état : le contenu commence sous l'heure/batterie (sinon le haut de l'appli est inaccessible)
   const root = document.documentElement;
@@ -822,39 +828,3 @@ setTimeout(() => { try { const c = S.settings && S.settings.eqm; if (c && c.on &
 /* iPhone : repère la plateforme pour les corrections d'affichage propres à WebKit */
 try { if (window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() === 'ios') document.documentElement.classList.add('ios'); } catch (e) { /* ignoré */ }
 
-/* iPhone : panneau de diagnostic temporaire (zone noire) — touche le panneau pour le rafraîchir, ✕ pour le fermer */
-(() => {
-  const R = document.documentElement;
-  if (!R.classList.contains('ios')) return;
-  const box = (el) => { if (!el) return 'absent'; const r = el.getBoundingClientRect(), c = getComputedStyle(el); return `${Math.round(r.top)}→${Math.round(r.bottom)} h${Math.round(r.height)} sh${el.scrollHeight} st${Math.round(el.scrollTop || 0)} ov:${c.overflowY} pos:${c.position} disp:${c.display}`; };
-  const who = (el) => { if (!el) return 'rien'; let s = el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 3).join('.') : ''); const p = el.parentElement; if (p) s += ' < ' + p.tagName.toLowerCase() + (p.id ? '#' + p.id : '') + (typeof p.className === 'string' && p.className ? '.' + p.className.trim().split(/\s+/)[0] : ''); return s; };
-  const run = () => {
-    let d = document.getElementById('m-dbg');
-    if (!d) { d = document.createElement('div'); d.id = 'm-dbg'; d.style.cssText = 'position:fixed;left:8px;right:8px;top:45%;z-index:99999;background:rgba(160,20,40,.94);color:#fff;font:11px/1.35 ui-monospace,Menlo,monospace;padding:8px 30px 8px 10px;border-radius:12px;white-space:pre-wrap;word-break:break-all;user-select:text;-webkit-user-select:text'; document.body.appendChild(d); }
-    const H = innerHeight, W = innerWidth, y = Math.round(H * 0.62);
-    const at = document.elementFromPoint(W / 2, y);
-    const L = [
-      `écran ${W}x${H} vv:${window.visualViewport ? Math.round(visualViewport.height) : '-'} dpr${devicePixelRatio} v=${R.dataset.v || '-'} cls=${R.className}`,
-      `sat=${getComputedStyle(R).getPropertyValue('--sat')} sab=${getComputedStyle(R).getPropertyValue('--sab')}`,
-      `#app ${box(document.getElementById('app'))}`,
-      `#main ${box(document.getElementById('main'))}`,
-      `#home-root ${box(document.getElementById('home-root'))}`,
-      `à y=${y} : ${who(at)}`,
-      `  ${box(at)}`,
-      'enfants #app : ' + [...(document.getElementById('app') || document.body).children].map((c) => { const r = c.getBoundingClientRect(); return (c.id || c.className || c.tagName) + ':' + Math.round(r.height) + (getComputedStyle(c).display === 'none' ? '(caché)' : ''); }).join(' | '),
-    ];
-    d.innerHTML = '<b style="position:absolute;right:10px;top:6px;font-size:16px" data-x>✕</b>' + L.map((t) => t.replace(/</g, '&lt;')).join('\n');
-    d.onclick = (e) => { if (e.target.closest('[data-x]')) d.remove(); else run(); };
-  };
-  setTimeout(() => { const m = document.getElementById('main'); if (m && m.clientHeight < innerHeight * 0.5) run(); }, 5000);   // n'apparaît plus que si la zone de contenu est encore trop petite
-})();
-
-/* iPhone (temporaire) : quand YouTube retombe sur l'extrait de 30 s, le message dit pourquoi */
-(() => {
-  if (!document.documentElement.classList.contains('ios') || typeof window.toast !== 'function') return;
-  const base = window.toast;
-  window.toast = function (msg, ...rest) {
-    try { if (typeof msg === 'string' && /extrait de 30 s/.test(msg) && window.sonoraYtpWhy) msg += ' [' + window.sonoraYtpWhy() + (window.__ytsErr ? ' recherche=' + window.__ytsErr : '') + ']'; } catch (e) { /* ignoré */ }
-    return base.call(this, msg, ...rest);
-  };
-})();

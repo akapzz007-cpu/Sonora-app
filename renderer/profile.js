@@ -259,6 +259,44 @@
 .pr-empty { padding: 14px 6px; color: var(--muted); font-size: 13.5px; line-height: 1.45; }
 @media (max-width: 860px) { .pr-grid { grid-template-columns: 1fr; } }
 html.mobile #prof { width: calc(100vw - 16px); }
+/* ---- téléphone : profil plein écran, en-tête sur plusieurs lignes, modules en une colonne, réglés au doigt ---- */
+html.mobile #prof { inset: 0; width: 100vw; height: 100dvh; max-height: none; margin: 0; border-radius: 0; border: 0; box-shadow: none;
+  background: #0b0b10; -webkit-backdrop-filter: none; backdrop-filter: none; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  padding: calc(var(--sat, 0px) + 14px) 16px calc(var(--sab, 0px) + 28px); scrollbar-width: none; animation: prInM .28s cubic-bezier(.16, 1, .3, 1); }
+html.mobile #prof::-webkit-scrollbar { display: none; }
+@keyframes prInM { from { opacity: 0; transform: translateY(24px); } }
+html.mobile #prof-veil { display: none; }
+html.mobile #prof > .pr-x { position: fixed; top: calc(var(--sat, 0px) + 12px); right: 14px; width: 40px; height: 40px; z-index: 20; }
+html.mobile #prof > .pr-x.pr-back { left: 14px; right: auto; }
+html.mobile #prof .pr-banner { margin: calc(-14px - var(--sat, 0px)) -16px 0; border-radius: 0; }
+html.mobile #prof .pr-top { display: grid !important; grid-template-columns: 88px minmax(0, 1fr); align-items: center; column-gap: 14px; row-gap: 14px; margin: 46px 0 16px; }
+html.mobile #prof .pr-banner ~ .pr-top { margin-top: -44px; }
+html.mobile #prof .pr-top .pr-av { width: 88px; height: 88px; }
+html.mobile #prof .pr-top .pr-av .pf-av { width: 88px !important; height: 88px !important; }
+html.mobile #prof .pr-id { min-width: 0; width: auto !important; padding: 0 !important; margin: 0 !important; align-self: end; }
+html.mobile #prof .pr-id h2 { font-size: 26px; line-height: 1.1; margin: 0 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 0 !important; }
+html.mobile #prof .pr-id span { display: block; white-space: normal; font-size: 13px; line-height: 1.35; opacity: .75; }
+html.mobile #prof .pr-right { grid-column: 1 / -1; display: flex !important; flex-direction: column; align-items: stretch; gap: 10px; margin: 0 !important; width: auto !important; }
+html.mobile #prof .pr-soc { margin: 0 !important; display: flex; }
+html.mobile #prof .pr-soc .pr-fr { width: 100%; justify-content: space-between; height: 44px; }
+html.mobile #prof .pr-btns { display: flex !important; gap: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 !important; }
+html.mobile #prof .pr-btns::-webkit-scrollbar { display: none; }
+html.mobile #prof .pr-btns > * { flex: 0 0 auto; }
+html.mobile #prof .pr-btns .pr-dc { flex: 1 1 auto; height: 44px; }
+html.mobile #prof .pr-btns .pr-ib { width: 44px; height: 44px; }
+html.mobile #prof .pr-bio { margin: 0 0 14px; }
+html.mobile #prof .pr-cols { display: block !important; }
+html.mobile #prof .pr-col { width: auto !important; }
+html.mobile #prof .pr-mod { touch-action: pan-y; cursor: default; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform .2s, box-shadow .2s; }
+html.mobile #prof .pr-mod.pr-armed { transform: scale(1.03); box-shadow: 0 18px 40px -10px rgba(0, 0, 0, .7); }
+html.mobile #prof .pr-artw { overflow: hidden; display: flex !important; flex-direction: column; gap: 8px; min-height: 0 !important; position: static !important; }
+html.mobile #prof .pr-m-art, html.mobile #prof .pr-artc { min-height: 0 !important; }
+html.mobile #prof .pr-bub { display: none !important; }
+html.mobile #prof .pr-artw > div, html.mobile #prof .pr-arow { display: flex !important; flex-direction: column; gap: 8px; width: 100%; position: static !important; margin: 0 !important; }
+html.mobile #prof .pr-art { display: flex !important; flex-direction: column; gap: 8px; }
+html.mobile #prof .pr-artw .pr-chip { position: static !important; transform: none !important; display: flex; width: 100%; box-sizing: border-box; padding: 8px 12px 8px 10px; border-radius: 14px; background: rgba(255, 255, 255, .05); }
+html.mobile #prof .pr-artw .pr-chip i { width: 40px; height: 40px; }
+html.mobile #prof .pr-artw .pr-chip b { max-width: none; flex: 1; text-align: left; }
 #prof-veil { position: fixed; inset: 0; z-index: 4999; background: rgba(8, 3, 20, .45); animation: prV .2s ease; } @keyframes prV { from { opacity: 0; } }`;
   const st = document.createElement('style'); st.id = 'prof-css'; st.textContent = CSS; document.head.appendChild(st);
 
@@ -561,11 +599,23 @@ html.mobile #prof { width: calc(100vw - 16px); }
     if (e.button !== 0 || !el || DG) return; const m = e.target.closest && e.target.closest('#prof .pr-mod'); if (!m) return;
     if (e.target.closest('button, a, input, textarea, .pr-scroll [data-pr], [data-play]')) { /* on laisse le clic normal */ }
     DG = { m, x: e.clientX, y: e.clientY, on: false, id: e.pointerId };
+    // au doigt : on garde le défilement normal ; un appui long (sans bouger) attrape le module
+    if (e.pointerType === 'touch' || document.documentElement.classList.contains('mobile')) {
+      const g = DG; g.touch = true; g.armed = false;
+      g.tm = setTimeout(() => { if (DG === g && !g.on) { g.armed = true; m.classList.add('pr-armed'); try { navigator.vibrate && navigator.vibrate(12); } catch (x) { /* ignoré */ } } }, 380);
+    }
   });
+  // module attrapé au doigt : la page ne défile plus pendant qu'on le déplace
+  document.addEventListener('touchmove', (e) => { if (DG && DG.touch && DG.armed) e.preventDefault(); }, { passive: false });
   document.addEventListener('pointermove', (e) => {
     if (!DG) return;
+    if (DG.touch && !DG.armed) {                       // le doigt bouge avant l'appui long : c'est un défilement
+      if (Math.hypot(e.clientX - DG.x, e.clientY - DG.y) > 8) { clearTimeout(DG.tm); DG = null; }
+      return;
+    }
     if (!DG.on) {
-      if (Math.hypot(e.clientX - DG.x, e.clientY - DG.y) < 6) return;
+      if (!DG.touch && Math.hypot(e.clientX - DG.x, e.clientY - DG.y) < 6) return;
+      DG.m.classList.remove('pr-armed');
       const m = DG.m, r = m.getBoundingClientRect();
       DG.on = true; DG.dx = e.clientX - r.left; DG.dy = e.clientY - r.top;
       const ph = document.createElement('div'); ph.className = 'pr-ph'; ph.style.height = r.height + 'px'; DG.ph = ph;
@@ -591,7 +641,8 @@ html.mobile #prof { width: calc(100vw - 16px); }
   }, { passive: false });
   const endDrag = () => {
     if (!DG) return; const g = DG; DG = null;
-    if (!g.on) return;
+    clearTimeout(g.tm); g.m.classList.remove('pr-armed');
+    if (!g.on) { if (g.armed) DG_SUPPRESS = Date.now(); return; }
     document.body.style.cursor = ''; const m = g.m, r = g.ph.getBoundingClientRect();
     m.style.transition = 'left .24s cubic-bezier(.2,.8,.2,1), top .24s cubic-bezier(.2,.8,.2,1), transform .24s, box-shadow .24s';
     m.style.left = r.left + 'px'; m.style.top = r.top + 'px'; m.classList.add('land');
