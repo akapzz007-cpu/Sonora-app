@@ -450,26 +450,39 @@ html.mobile #prof .pr-artw .pr-chip b { max-width: none; flex: 1; text-align: le
   const okImg = (u) => typeof u === 'string' && /^https?:\/\/(?!localhost)/.test(u) ? u : '';   // les pochettes locales (PC, téléphone) ne sont pas partagées
   const shareT = (t) => { const o = { id: t.id, title: t.title, artist: t.artist, album: t.album, image: okImg(t.image), duration: t.duration, videoId: t.videoId, source: t.source }; if (t.lazy || (t.source === 'youtube' && !t.videoId)) o.lazy = true; if (typeof t.src === 'string' && /^https?:\/\/(?!localhost)/.test(t.src)) o.src = t.src; return o; };
   let pubT = 0;
+  // ---------- profil identique sur tous tes appareils : la modification la plus récente gagne ----------
+  const LS = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, LW = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* ignoré */ } };
+  const profNow = () => ({ bio: LS('sonora.bio'), banner: LS('sonora.bannerSm'), fonts: PFS.get(), quote: getQuote(), mods: (S.settings && S.settings.prMods) || null });
+  const profSig = (o) => { const t = JSON.stringify(o); let h = 7; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return t.length + ':' + h; };
+  const profStamp = () => { const sg = profSig(profNow()); if (sg !== LS('sonora.profSig')) { LW('sonora.profSig', sg); LW('sonora.profAt', String(Date.now())); } return +LS('sonora.profAt') || 0; };
   // ---------- téléphone : reprendre ton profil du compte (bio, bannière, typos, phrase, modules, badges) ----------
   let MINE = null, mineAt = 0;
   async function pullMine(force) {
-    if (!document.documentElement.classList.contains('mobile') || !token()) return null;
+    if (!token()) return null;
+    const isMob = document.documentElement.classList.contains('mobile');
     if (!force && MINE && Date.now() - mineAt < 10 * 60 * 1000) return MINE;
     let r = null; try { r = await soc('mine'); } catch (e) { return MINE; }
     const c = r && r.card; if (!c) return MINE; MINE = c; mineAt = Date.now();
-    const L = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, W = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* ignoré */ } };
-    if (!L('sonora.bio') && c.bio) W('sonora.bio', c.bio);
-    if (!L('sonora.bannerSm') && c.banner) { W('sonora.bannerSm', c.banner); if (!L('sonora.banner')) W('sonora.banner', c.banner); }
-    if (c.fonts && !PFS.get().n && !PFS.get().b) PFS.set(c.fonts);
-    if (!L('sonora.quote') && c.quote) W('sonora.quote', JSON.stringify(c.quote));
-    try { if (c.mods && !(S.settings && S.settings.prMods)) { S.settings.prMods = c.mods; persist(); } } catch (e) { /* ignoré */ }
-    W('sonora.badgesSync', JSON.stringify({ badges: c.badges || [], lvl: c.rank && c.rank.lvl }));
+    const localAt = profStamp(), dirty = profSig(profNow()) !== LS('sonora.profSig');
+    const remoteAt = +c.profAt || 0;
+    // la carte du compte est plus récente (modifiée sur ton autre appareil) : on la reprend telle quelle
+    // (et sur un téléphone tout neuf, on reprend tout ce qui manque)
+    const take = (remoteAt > localAt && !dirty), fill = (k) => take || !LS(k);
+    if (fill('sonora.bio') && c.bio !== undefined && (take || c.bio)) LW('sonora.bio', c.bio || '');
+    if (fill('sonora.bannerSm') && c.banner !== undefined && (take || c.banner)) { LW('sonora.bannerSm', c.banner || ''); LW('sonora.banner', c.banner || ''); }
+    if (c.fonts && (take || (!PFS.get().n && !PFS.get().b))) PFS.set(c.fonts);
+    if (fill('sonora.quote') && c.quote !== undefined && (take || c.quote)) LW('sonora.quote', JSON.stringify(c.quote || null));
+    try { if (c.mods && (take || !(S.settings && S.settings.prMods))) { S.settings.prMods = c.mods; persist(); } } catch (e) { /* ignoré */ }
+    if (take || !localAt) { LW('sonora.profSig', profSig(profNow())); LW('sonora.profAt', String(remoteAt || Date.now())); }
+    if (isMob) LW('sonora.badgesSync', JSON.stringify({ badges: c.badges || [], lvl: c.rank && c.rank.lvl }));
     try { if (window.sonoraBadges && window.sonoraBadges.compute) window.sonoraBadges.compute(); } catch (e) { /* ignoré */ }
     if (el && mode === 'main') paint();
     return c;
   }
   window.sonoraPullMine = pullMine;
   setTimeout(() => pullMine(), 4000);
+  setInterval(() => { if (!document.hidden) pullMine(true); }, 2 * 60 * 1000);   // l'autre appareil a pu changer ton profil
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pullMine(true); });
   function publish() {
     if (!token()) return; clearTimeout(pubT);
     pubT = setTimeout(() => {
@@ -477,7 +490,7 @@ html.mobile #prof .pr-artw .pr-chip b { max-width: none; flex: 1; text-align: le
       const card = {
         vis: v, discord: discordName() ? '@' + discordName() : null, updated: Date.now(), ...(window.sonoraBadges ? window.sonoraBadges.shareData() : {}),
         stats: { plays: m.plays, secs: m.secs },
-        mods: mods(),
+        mods: mods(), profAt: profStamp(),
         ...(() => { const I = window.sonoraBadges && window.sonoraBadges.insights ? window.sonoraBadges.insights(30) : null, w = stats('week').tracks[0];
           return { quote: getQuote(), hot: w ? Object.assign(shareT(w.t), { n: w.n }) : null, ins: I ? { g: I.genres.slice(0, 5).map(([n, v]) => [n, Math.round(v)]), gt: Math.round(I.gTotal), c: I.conts, ct: Math.round(I.cTotal), h: I.hours } : null }; })(),
         artists: m.artists.slice(0, 5).map((a) => ({ name: a.name, img: okImg(ART.get(a.name.toLowerCase()) || a.img) })),
@@ -503,7 +516,8 @@ html.mobile #prof .pr-artw .pr-chip b { max-width: none; flex: 1; text-align: le
   }
   // pseudos et photos de tes amis tenus à jour pendant que le profil est ouvert (un ami qui change de pseudo apparaît sous son nouveau nom)
   setInterval(() => { if (el && !DG && !document.getElementById('prof-edit') && (mode === 'friends' || mode === 'main')) refreshSoc(); }, 45000);
-  setInterval(publish, 30 * 60 * 1000); setTimeout(publish, 8000);   // toutes les 30 min, et seulement si quelque chose a changé window.sonoraPublish = publish;
+  setInterval(publish, 30 * 60 * 1000); setTimeout(publish, 8000);   // toutes les 30 min, et seulement si quelque chose a changé
+  window.sonoraPublish = publish;   // (avant, cette ligne était cachée dans le commentaire : « Enregistrer » n'envoyait rien)
 
   // ================= rendu =================
   function header(P, name, handle, av, s) {
@@ -830,7 +844,7 @@ html.mobile #prof .pr-artw .pr-chip b { max-width: none; flex: 1; text-align: le
     const n = document.getElementById('pr-fname'); if (n) { n.value = keep; if (foc) n.focus(); }
   }
   function open() {
-    pullMine();
+    pullMine(true);
     if (el) return close();
     save(); mode = 'main'; visOpen = false;
     veil = document.createElement('div'); veil.id = 'prof-veil'; document.body.appendChild(veil);

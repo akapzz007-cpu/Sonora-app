@@ -1048,3 +1048,40 @@ html.mobile #fs .fs-meta { display: flex !important; align-items: center; }
 html.mobile #fs .fs-meta .sx-mt { flex: 1 1 auto !important; }
 html.mobile #fs .fs-meta .m-fs-like { flex: 0 0 auto; margin-left: auto !important; }
 html.mobile #fs .fs-meta { padding-right: 0 !important; }
+
+/* ===== bas de l'écran façon Spotify : onglets collés en bas, mini-lecteur compact juste au-dessus ===== */
+html.mobile { --tab-h: 56px; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #sidebar {
+  position: fixed !important; left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important; width: auto !important; transform: none !important;
+  height: calc(var(--tab-h) + var(--sab)) !important; padding: 0 6px var(--sab) !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 !important; align-items: stretch !important; z-index: 30 !important;
+  background: linear-gradient(0deg, rgba(0,0,0,.97) 0%, rgba(0,0,0,.9) 55%, rgba(0,0,0,0) 100%) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #sidebar .nav, html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #sidebar .nav.bottom { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 3px !important;
+  height: 100% !important; width: auto !important; padding: 6px 0 0 !important; margin: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; color: rgba(255,255,255,.6) !important; position: static !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #sidebar .nav.active, html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #sidebar .nav.on, html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #sidebar .nav[aria-current] { color: #fff !important; background: transparent !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #sidebar .nav .ic, html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #sidebar .nav svg { width: 25px !important; height: 25px !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #sidebar .nav span { font-size: 10.5px !important; font-weight: 600 !important; letter-spacing: 0 !important; line-height: 1.1 !important; opacity: 1 !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player {
+  position: fixed !important; left: 8px !important; right: 8px !important; top: auto !important; bottom: calc(var(--tab-h) + var(--sab) + 2px) !important; width: auto !important; height: 58px !important;
+  padding: 0 6px 0 8px !important; margin: 0 !important; display: flex !important; align-items: center !important; gap: 10px !important; border-radius: 10px !important; overflow: hidden !important; z-index: 31 !important;
+  background: rgba(42, 42, 52, .985) !important; border: 0 !important; box-shadow: 0 6px 20px rgba(0,0,0,.45) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; transform: none !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player .np { flex: 1 1 auto !important; min-width: 0 !important; width: auto !important; display: flex !important; align-items: center !important; gap: 10px !important; padding: 0 !important; margin: 0 !important; height: 100%; cursor: pointer; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player #np-art { width: 42px !important; height: 42px !important; border-radius: 6px !important; flex: none !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player .np-text { min-width: 0 !important; width: auto !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player #np-title { font-size: 14px !important; font-weight: 700 !important; line-height: 1.25 !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player #np-artist { font-size: 12.5px !important; opacity: .7 !important; line-height: 1.25 !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player .center { position: static !important; flex: 0 0 auto !important; width: auto !important; display: flex !important; align-items: center; margin: 0 !important; transform: none !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player .controls { display: flex !important; align-items: center; gap: 0 !important; margin: 0 !important; width: auto !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player .controls > button:not(#btn-play) { display: none !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player #btn-play { width: 44px !important; height: 44px !important; border-radius: 50% !important; background: transparent !important; color: #fff !important; box-shadow: none !important; display: grid !important; place-items: center; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player #btn-play svg { width: 24px !important; height: 24px !important; fill: #fff !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player .seek { position: absolute !important; left: 8px !important; right: 8px !important; bottom: 0 !important; top: auto !important; height: 2px !important; width: auto !important; margin: 0 !important; padding: 0 !important; pointer-events: none; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player .seek #t-cur, html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player .seek #t-dur { display: none !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player .seek #seek { width: 100% !important; height: 2px !important; margin: 0 !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player .right { display: none !important; }
+html.mobile:not(#q1):not(#q2):not(#q3):not(#q4) #player #np-like { display: none !important; }
+/* le contenu défile jusqu'en bas, sous le mini-lecteur et le dégradé des onglets */
+html.mobile #app { padding-bottom: 0 !important; }
+html.mobile #main { padding-bottom: calc(var(--tab-h) + var(--sab) + 84px) !important; }
+html.ios:not(.srch):not([data-v=playlist]):not([data-v=collection]) #main { bottom: 0 !important; }
+html.ios #search-pop { bottom: calc(var(--tab-h) + var(--sab) + 64px) !important; }
