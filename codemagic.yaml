@@ -1,6 +1,7 @@
 # Fabrique l'app iPhone de Sonora sur un Mac de Codemagic (aucun Mac nécessaire chez toi).
 # Lancement : codemagic.io → ton appli « Sonora-app » → « Start new build » → workflow « Sonora iPhone ».
 # Résultat : Sonora.ipa (non signé) à installer avec Sideloadly, qui le signe avec ton identifiant Apple.
+# Chaque étape s'arrête en rouge à la moindre erreur (set -e), au lieu de produire un fichier vide.
 workflows:
   sonora-iphone:
     name: Sonora iPhone
@@ -13,26 +14,40 @@ workflows:
     scripts:
       - name: Préparer l'appli (interface + projet iOS)
         script: |
+          #!/bin/bash
+          set -euxo pipefail
           cd mobile
           npm install
           node build-www.js
-          [ -d ios ] || npx cap add ios
+          ls www | head -n 20
+          if [ ! -d ios ]; then npx cap add ios; fi
           npx cap sync ios
           # musique qui continue en arrière-plan (fichiers audio du téléphone) + nom affiché
           PL=ios/App/App/Info.plist
+          test -f "$PL"
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" "$PL" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string audio" "$PL" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Sonora" "$PL" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Sonora" "$PL"
+          ls -la ios/App
       - name: Fabriquer l'app (sans signature)
         script: |
+          #!/bin/bash
+          set -euxo pipefail
           cd mobile/ios/App
-          if [ -d App.xcworkspace ]; then TARGET="-workspace App.xcworkspace"; else TARGET="-project App.xcodeproj"; fi
-          xcodebuild $TARGET -scheme App -configuration Release -sdk iphoneos \
+          if [ -d App.xcworkspace ]; then TARGET=(-workspace App.xcworkspace); else TARGET=(-project App.xcodeproj); fi
+          xcodebuild "${TARGET[@]}" -scheme App -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
-          rm -rf Payload && mkdir Payload
-          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
-          zip -qry Sonora.ipa Payload
+          # retrouve l'app fabriquée, où qu'Xcode l'ait rangée
+          APP=$(find build/Build/Products -type d -name "*.app" -path "*iphoneos*" | head -n 1)
+          echo "App trouvée : $APP"
+          test -n "$APP"
+          test -f "$APP/Info.plist"
+          ls -la "$APP"
+          rm -rf Payload Sonora.ipa && mkdir Payload
+          ditto "$APP" "Payload/App.app"
+          ditto -c -k --sequesterRsrc --keepParent Payload Sonora.ipa
+          unzip -l Sonora.ipa | head -n 15
           ls -lh Sonora.ipa
     artifacts:
       - mobile/ios/App/Sonora.ipa
