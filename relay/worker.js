@@ -266,6 +266,16 @@ async function social(env, me, body) {
     const s = JSON.stringify(body.card || {}); if (s.length > MAX_CARD) return json({ error: 'too_big' }, 413);
     await env.CACHE.put('soc:p:' + me, s); return json({ ok: true });
   }
+  // ---- Discord (connexion officielle OAuth, depuis le téléphone) ----
+  if (op === 'dcstart') {
+    if (!env.DISCORD_SECRET) return json({ error: 'discord_not_configured' }, 501);
+    const st = [...crypto.getRandomValues(new Uint8Array(18))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    await env.CACHE.put('dcst:' + st, me, { expirationTtl: 600 });
+    const q = new URLSearchParams({ client_id: DISCORD_APP_ID, response_type: 'code', scope: 'identify', redirect_uri: DC_REDIRECT, state: st, prompt: 'consent' });
+    return json({ url: 'https://discord.com/oauth2/authorize?' + q.toString() });
+  }
+  if (op === 'dcget') { const d = JSON.parse((await env.CACHE.get('acct:dc:' + me)) || 'null'); return json({ discord: d }); }
+  if (op === 'dcunlink') { await env.CACHE.delete('acct:dc:' + me); return json({ ok: true }); }
   if (op === 'mine') {                                             // ta propre carte (pour la reprendre sur un autre appareil)
     const c = JSON.parse((await env.CACHE.get('soc:p:' + me)) || 'null'); return json({ card: c });
   }
@@ -428,6 +438,29 @@ addEventListener('message', function (e) {
 });
 </script></body></html>`;
 
+const DISCORD_APP_ID = '1573371132139278376';                      // l'appli Discord de Sonora (identifiant public)
+const DC_REDIRECT = 'https://sonora.akapzz007.workers.dev/dc/cb';   // à ajouter dans le portail Discord › OAuth2 › Redirects
+const dcPage = (ok, msg) => new Response(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sonora</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0b10;color:#fff;font:16px/1.45 -apple-system,system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+b{display:block;font-size:24px;margin:14px 0 6px}span{opacity:.7}i{font-style:normal;font-size:44px}</style></head>
+<body><div><i>${ok ? '✓' : '!'}</i><b>${ok ? 'Discord lié' : 'Discord non lié'}</b><span>${msg}</span></div></body></html>`, { status: ok ? 200 : 400, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+async function dcCallback(env, url) {
+  const code = url.searchParams.get('code') || '', st = url.searchParams.get('state') || '';
+  if (!code || !/^[0-9a-f]{36}$/.test(st)) return dcPage(false, 'Lien incomplet. Réessaie depuis Sonora.');
+  const me = await env.CACHE.get('dcst:' + st); if (!me) return dcPage(false, 'Ce lien a expiré. Réessaie depuis Sonora.');
+  await env.CACHE.delete('dcst:' + st);
+  if (!env.DISCORD_SECRET) return dcPage(false, 'Discord n’est pas encore configuré sur le serveur.');
+  const tr = await fetch('https://discord.com/api/oauth2/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: DISCORD_APP_ID, client_secret: env.DISCORD_SECRET, grant_type: 'authorization_code', code, redirect_uri: DC_REDIRECT }) });
+  if (!tr.ok) return dcPage(false, 'Discord a refusé la connexion (' + tr.status + ').');
+  const tk = await tr.json();
+  const ur = await fetch('https://discord.com/api/users/@me', { headers: { Authorization: 'Bearer ' + tk.access_token } });
+  if (!ur.ok) return dcPage(false, 'Impossible de lire ton compte Discord.');
+  const u = await ur.json();
+  await env.CACHE.put('acct:dc:' + me, JSON.stringify({ id: String(u.id), username: String(u.username || '').slice(0, 40), name: String(u.global_name || '').slice(0, 40), at: Date.now() }));
+  return dcPage(true, 'Tu peux revenir dans Sonora : ton pseudo @' + String(u.username || '') + ' apparaît sur ton profil.');
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -437,6 +470,7 @@ export default {
     if (url.pathname === '/p') return proxy(request, url);
     if (url.pathname === '/connect') return connect(request, env, url);
     if (url.pathname === '/ytch') return ytChannel(request, env, url);
+    if (url.pathname === '/dc/cb') return dcCallback(env, url);
     if (url.pathname === '/ytp') return new Response(YTP_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600', 'Referrer-Policy': 'strict-origin-when-cross-origin' } });
     if (url.pathname !== '/yt') return json({ error: 'not_found' }, 404);
 

@@ -302,6 +302,16 @@ html.mobile #prof-edit .pe-font { min-height: 64px; }
 html.mobile #prof-edit .pe-foot { position: sticky; bottom: 0; z-index: 5; margin: auto -16px 0 !important; padding: 12px 16px calc(var(--sab, 0px) + 12px) !important; background: linear-gradient(180deg, rgba(11,11,16,0), #0b0b10 30%); display: flex; gap: 10px; }
 html.mobile #prof-edit .pe-foot button { flex: 1; height: 52px; border-radius: 16px; font-size: 16px; }
 html.mobile .crp { z-index: 6000 !important; }
+html.mobile #prof .pr-banner { height: calc(var(--sat, 0px) + 150px) !important; }
+html.mobile #prof .pr-banner ~ .pr-top { margin-top: -52px !important; }
+html.mobile #prof .pr-right { flex-direction: row !important; flex-wrap: nowrap; align-items: center !important; gap: 8px !important; }
+html.mobile #prof .pr-soc { flex: 0 1 auto; min-width: 0; }
+html.mobile #prof .pr-soc .pr-fr { width: auto !important; height: 42px !important; padding: 0 6px 0 14px !important; gap: 8px; font-size: 14px !important; white-space: nowrap; }
+html.mobile #prof .pr-btns { flex: 0 0 auto; margin-left: auto !important; }
+html.mobile #prof .pr-btns .pr-dc { flex: 0 0 42px !important; width: 42px !important; height: 42px !important; padding: 0 !important; border-radius: 50% !important; font-size: 0 !important; gap: 0 !important; display: grid !important; place-items: center; }
+html.mobile #prof .pr-btns .pr-dc svg { width: 20px !important; height: 20px !important; margin: 0 !important; }
+html.mobile #prof .pr-btns .pr-dc[title="Compte Discord lié"] { background: #5865f2 !important; border-color: #5865f2 !important; }
+html.mobile #prof .pr-btns .pr-ib { width: 42px !important; height: 42px !important; }
 html.mobile #prof .pr-artw { overflow: hidden; display: flex !important; flex-direction: column; gap: 8px; min-height: 0 !important; position: static !important; }
 html.mobile #prof .pr-m-art, html.mobile #prof .pr-artc { min-height: 0 !important; }
 html.mobile #prof .pr-bub { display: none !important; }
@@ -446,7 +456,21 @@ html.mobile #prof .pr-artw .pr-chip b { max-width: none; flex: 1; text-align: le
   try { Object.assign(DEFAULTS, { visTops: true, visRecent: true, visPlaylists: true, visDiscord: true }); } catch (e) { /* ignoré */ }
   const VIS = () => { const g = (k) => !(S.settings && S.settings[k] === false); return { tops: g('visTops'), recent: g('visRecent'), playlists: g('visPlaylists'), discord: g('visDiscord') }; };
   let visSig = ''; setInterval(() => { const v = JSON.stringify(VIS()); if (v !== visSig) { if (visSig) publish(); visSig = v; } }, 3000);   // réglé dans Paramètres › Mon compte
-  const discordName = () => { const R = window.sonoraRpc || {}; return (R.auth && (R.auth.username || R.auth.name)) || ''; };
+  const discordName = () => { const R = window.sonoraRpc || {}; let m = ''; try { m = localStorage.getItem('sonora.dcName') || ''; } catch (e) { /* ignoré */ } return (R.auth && (R.auth.username || R.auth.name)) || m; };
+  // téléphone : connexion Discord officielle (s'ouvre dans le navigateur, puis on revient dans Sonora)
+  async function dcRefresh() { if (!token()) return; try { const r = await soc('dcget'); const n = (r && r.discord && r.discord.username) || ''; const old = localStorage.getItem('sonora.dcName') || ''; if (n !== old) { localStorage.setItem('sonora.dcName', n); if (el && mode === 'main') paint(); publish(); } } catch (e) { /* ignoré */ } }
+  async function dcConnect() {
+    if (!token()) { toast('Connecte-toi d’abord à ton compte Sonora'); return; }
+    if (discordName()) {
+      if (window.confirm('Délier ton compte Discord @' + discordName() + ' ?')) { try { await soc('dcunlink'); localStorage.removeItem('sonora.dcName'); paint(); publish(); toast('Discord délié'); } catch (e) { toast('Impossible pour le moment'); } }
+      return;
+    }
+    let r; try { r = await soc('dcstart'); } catch (e) { toast(e && e.message === 'discord_not_configured' ? 'Discord n’est pas encore activé sur le serveur' : 'Connexion Discord impossible pour le moment'); return; }
+    if (!r || !r.url) return;
+    toast('Connecte-toi à Discord, puis reviens dans Sonora');
+    try { window.location.assign(r.url); } catch (e) { window.open(r.url, '_blank'); }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && document.documentElement.classList.contains('mobile')) dcRefresh(); });
   const okImg = (u) => typeof u === 'string' && /^https?:\/\/(?!localhost)/.test(u) ? u : '';   // les pochettes locales (PC, téléphone) ne sont pas partagées
   const shareT = (t) => { const o = { id: t.id, title: t.title, artist: t.artist, album: t.album, image: okImg(t.image), duration: t.duration, videoId: t.videoId, source: t.source }; if (t.lazy || (t.source === 'youtube' && !t.videoId)) o.lazy = true; if (typeof t.src === 'string' && /^https?:\/\/(?!localhost)/.test(t.src)) o.src = t.src; return o; };
   let pubT = 0;
@@ -476,6 +500,7 @@ html.mobile #prof .pr-artw .pr-chip b { max-width: none; flex: 1; text-align: le
     if (take || !localAt) { LW('sonora.profSig', profSig(profNow())); LW('sonora.profAt', String(remoteAt || Date.now())); }
     if (isMob) LW('sonora.badgesSync', JSON.stringify({ badges: c.badges || [], lvl: c.rank && c.rank.lvl }));
     try { if (window.sonoraBadges && window.sonoraBadges.compute) window.sonoraBadges.compute(); } catch (e) { /* ignoré */ }
+    if (isMob) dcRefresh();
     if (el && mode === 'main') paint();
     return c;
   }
@@ -911,6 +936,7 @@ html.mobile #prof .pr-artw .pr-chip b { max-width: none; flex: 1; text-align: le
       case 'per': perOpen = false; per = b.dataset.p; try { S.settings.profPer = per; persist(); } catch (err) { /* ignoré */ } paint(); return;
       case 'close': close(); return;
       case 'edit': if (window.sonoraProfEdit) { window.sonoraProfEdit.open(); return; } break;
+      case 'discord': if (document.documentElement.classList.contains('mobile')) { dcConnect(); return; } break;
       case 'pinpick': pinPicker(); return;
       case 'home': mode = 'main'; paint(); return;
       case 'friends': mode = 'friends'; visOpen = false; paint(); refreshSoc(); return;
